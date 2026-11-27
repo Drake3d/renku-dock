@@ -6,6 +6,7 @@
 #define DOCK_VIEW_H
 
 
+#include <Messenger.h>
 #include <Node.h>
 #include <View.h>
 
@@ -70,7 +71,17 @@ private:
 			void				_EmptyTrash();
 			void				_HandleDrop(BMessage* message);
 
-	// geometry
+	// geometry: "along" runs the length of the dock, "depth" from the
+	// screen edge it sits on towards the middle of the screen
+			bool				_IsVertical() const;
+			float				_Along(BPoint point) const;
+			float				_Depth(BPoint point) const;
+			BPoint				_MapPoint(float along, float depth) const;
+			BRect				_MapRect(float along0, float along1,
+									float depth0, float depth1) const;
+			BRect				_EdgeFrame(float along0, float along1,
+									float gap, float extent) const;
+			float				_IconFarDepth(const DockItem* item) const;
 			float				_ShelfHeight() const;
 			float				_Headroom() const;
 			float				_SideRoom() const;
@@ -98,6 +109,10 @@ private:
 			void				_UpdateHover(BPoint where);
 			void				_ScheduleAutoHide();
 			void				_Reveal();
+
+	// settings
+			void				_ApplySettings(const DockSettings& settings);
+			void				_ShowSettings();
 
 	// drawing
 			void				_Render(BView* view);
@@ -133,6 +148,10 @@ private:
 			float				fHideProgress;
 			bigtime_t			fSmoothUntil;
 			BRect				fShelf;
+			float				fShelfStart;
+			float				fShelfEnd;
+			float				fShelfNear;
+			BMessenger			fSettingsWindow;
 			DockItem*			fLabelItem;
 
 			DockItem*			fPressedItem;

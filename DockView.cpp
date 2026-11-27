@@ -38,6 +38,7 @@
 #include <WindowInfo.h>
 
 #include "DockItem.h"
+#include "DockSettingsWindow.h"
 
 
 #undef B_TRANSLATION_CONTEXT
@@ -66,6 +67,7 @@ enum {
 	kMsgToggleMagnify	= 'dkMg',
 	kMsgSetIconSize		= 'dkIs',
 	kMsgToggleAutoHide	= 'dkAH',
+	kMsgSetPosition		= 'dkPo',
 	kMsgAbout			= 'dkAb'
 };
 
@@ -79,6 +81,8 @@ static const float kSeparatorWidth = 14.0f;
 static const float kCornerRadius = 14.0f;
 static const float kStripHeight = 2.0f;
 static const float kLabelRoom = 40.0f;
+static const float kSideLabelRoom = 200.0f;
+	// beside the icons, when the dock is on the left or right
 static const float kDragThreshold = 5.0f;
 static const float kDragRemoveDistance = 56.0f;
 static const float kMagnifyRange = 3.0f;
@@ -271,6 +275,9 @@ DockView::DockView()
 	fHidden(false),
 	fHideProgress(0.0f),
 	fSmoothUntil(0),
+	fShelfStart(0),
+	fShelfEnd(0),
+	fShelfNear(0),
 	fLabelItem(NULL),
 	fPressedItem(NULL),
 	fDragging(false),
@@ -394,7 +401,20 @@ DockView::MessageReceived(BMessage* message)
 			GetMouse(&where, &buttons, false);
 			ConvertToScreen(&where);
 			BRect zone = Window()->Frame();
-			zone.bottom = fScreenFrame.bottom;
+			switch (fSettings.position) {
+				case DOCK_POSITION_TOP:
+					zone.top = fScreenFrame.top;
+					break;
+				case DOCK_POSITION_LEFT:
+					zone.left = fScreenFrame.left;
+					break;
+				case DOCK_POSITION_RIGHT:
+					zone.right = fScreenFrame.right;
+					break;
+				default:
+					zone.bottom = fScreenFrame.bottom;
+					break;
+			}
 			if (zone.Contains(where)) {
 				_ScheduleAutoHide();
 				break;
@@ -415,9 +435,10 @@ DockView::MessageReceived(BMessage* message)
 
 		case kMsgRecaptureDone:
 			_CaptureBackground(true);
+			_UpdateFrame();
+			_Layout();
 			if (Window()->IsHidden())
 				Window()->Show();
-			_UpdateFrame();
 			Invalidate();
 			break;
 
@@ -486,32 +507,40 @@ DockView::MessageReceived(BMessage* message)
 			break;
 
 		case kMsgToggleMagnify:
-			fSettings.magnify = !fSettings.magnify;
-			fSettings.Save();
-			_AllocateBuffers();
-			Looper()->PostMessage(kMsgRecapture, this);
-			break;
-
-		case kMsgSetIconSize:
 		{
-			int32 size;
-			if (message->FindInt32("size", &size) != B_OK)
-				break;
-			fSettings.iconSize = size;
-			fSettings.magnifiedSize = std::min((int32)128,
-				(int32)roundf(size * 1.7f));
-			fSettings.Save();
-			_AllocateBuffers();
-			Looper()->PostMessage(kMsgRecapture, this);
+			DockSettings settings = fSettings;
+			settings.magnify = !settings.magnify;
+			_ApplySettings(settings);
 			break;
 		}
 
 		case kMsgToggleAutoHide:
-			fSettings.autoHide = !fSettings.autoHide;
-			fSettings.Save();
-			if (!fSettings.autoHide)
-				_Reveal();
-			_ScheduleAutoHide();
+		{
+			DockSettings settings = fSettings;
+			settings.autoHide = !settings.autoHide;
+			_ApplySettings(settings);
+			break;
+		}
+
+		case kMsgSetPosition:
+		{
+			DockSettings settings = fSettings;
+			settings.position = message->GetInt32("position",
+				DOCK_POSITION_BOTTOM);
+			_ApplySettings(settings);
+			break;
+		}
+
+		case kMsgApplySettings:
+		{
+			DockSettings settings = fSettings;
+			settings.UnarchiveAppearance(*message);
+			_ApplySettings(settings);
+			break;
+		}
+
+		case kMsgShowSettings:
+			_ShowSettings();
 			break;
 
 		case kMsgAbout:
@@ -609,21 +638,21 @@ DockView::MouseMoved(BPoint where, uint32 transit,
 
 		if (fDragging) {
 			DockItem* item = fPressedItem;
-			fDragRemoves = item->IsPinned()
-				&& where.y < fShelf.top - kDragRemoveDistance;
+			float along = _Along(where);
+			fDragRemoves = item->IsPinned() && _Depth(where)
+				> fShelfNear + _ShelfHeight() + kDragRemoveDistance;
 			item->targetVisibility = fDragRemoves ? 0.0f : 1.0f;
 
 			if (!fDragRemoves) {
 				float separator = fRunningSeparator->visibility > 0.01f
-					? fRunningSeparator->drawCenter : fShelf.right;
-				bool wantPinned = where.x < separator || !item->IsRunning();
+					? fRunningSeparator->drawCenter : fShelfEnd;
+				bool wantPinned = along < separator || !item->IsRunning();
 				if (wantPinned) {
 					item->SetPinned(true);
 					int32 index = 0;
 					int32 pinnedEnd = _PinnedEnd();
 					for (int32 i = 0; i < pinnedEnd; i++) {
-						if (fItems[i] != item
-							&& fItems[i]->drawCenter < where.x)
+						if (fItems[i] != item && fItems[i]->drawCenter < along)
 							index++;
 					}
 					if (index != _IndexOf(item))
@@ -670,7 +699,7 @@ DockView::MouseMoved(BPoint where, uint32 transit,
 	fDropTarget = dropTarget;
 
 	if (wantsPlaceholder) {
-		int32 index = _InsertIndexFor(where.x);
+		int32 index = _InsertIndexFor(_Along(where));
 		if (fPlaceholder == NULL) {
 			fPlaceholder = new DockItem(DOCK_ITEM_PLACEHOLDER);
 			fPlaceholder->id = fNextId++;
@@ -1160,28 +1189,35 @@ DockView::_ShowContextMenu(DockItem* item, BPoint where)
 		magnify->SetMarked(fSettings.magnify);
 		menu->AddItem(magnify);
 
-		BMenu* sizes = new BMenu(B_TRANSLATE("Icon size"));
-		struct { const char* label; int32 size; } kSizes[] = {
-			{ B_TRANSLATE("Small"), 32 },
-			{ B_TRANSLATE("Medium"), 48 },
-			{ B_TRANSLATE("Large"), 64 },
-			{ B_TRANSLATE("Huge"), 80 }
-		};
-		for (size_t i = 0; i < sizeof(kSizes) / sizeof(kSizes[0]); i++) {
-			BMessage* message = new BMessage(kMsgSetIconSize);
-			message->AddInt32("size", kSizes[i].size);
-			BMenuItem* sizeItem = new BMenuItem(kSizes[i].label, message);
-			sizeItem->SetMarked(fSettings.iconSize == kSizes[i].size);
-			sizes->AddItem(sizeItem);
-		}
-		sizes->SetTargetForItems(this);
-		menu->AddItem(sizes);
-
 		BMenuItem* autoHide = new BMenuItem(
 			B_TRANSLATE("Automatically hide"),
 			new BMessage(kMsgToggleAutoHide));
 		autoHide->SetMarked(fSettings.autoHide);
 		menu->AddItem(autoHide);
+
+		BMenu* positions = new BMenu(B_TRANSLATE("Position on screen"));
+		struct { const char* label; int32 position; } kPositions[] = {
+			{ B_TRANSLATE("Left"), DOCK_POSITION_LEFT },
+			{ B_TRANSLATE("Bottom"), DOCK_POSITION_BOTTOM },
+			{ B_TRANSLATE("Right"), DOCK_POSITION_RIGHT },
+			{ B_TRANSLATE("Top"), DOCK_POSITION_TOP }
+		};
+		for (size_t i = 0; i < sizeof(kPositions) / sizeof(kPositions[0]);
+				i++) {
+			BMessage* message = new BMessage(kMsgSetPosition);
+			message->AddInt32("position", kPositions[i].position);
+			BMenuItem* positionItem = new BMenuItem(kPositions[i].label,
+				message);
+			positionItem->SetMarked(
+				fSettings.position == kPositions[i].position);
+			positions->AddItem(positionItem);
+		}
+		positions->SetTargetForItems(this);
+		menu->AddItem(positions);
+
+		menu->AddItem(new BMenuItem(
+			B_TRANSLATE("Dock settings" B_UTF8_ELLIPSIS),
+			new BMessage(kMsgShowSettings)));
 
 		menu->AddSeparatorItem();
 		menu->AddItem(new BMenuItem(B_TRANSLATE("About Dock" B_UTF8_ELLIPSIS),
@@ -1208,11 +1244,33 @@ DockView::_ShowContextMenu(DockItem* item, BPoint where)
 	menu->GetPreferredSize(&menuWidth, &menuHeight);
 	if (menuHeight <= 0)
 		menuHeight = menu->CountItems() * (be_plain_font->Size() + 10);
-	BPoint screenWhere(where.x, fShelf.top);
-	if (item != NULL)
-		screenWhere.x = item->drawCenter - floorf(menuWidth / 2);
+	if (menuWidth <= 0)
+		menuWidth = 160;
+	float along = item != NULL ? item->drawCenter : _Along(where);
+
+	// beyond the shelf and any magnified icon sticking out of it
+	float far = fShelfNear + _ShelfHeight();
+	for (size_t i = 0; i < fItems.size(); i++) {
+		if (is_icon_item(fItems[i]))
+			far = std::max(far, _IconFarDepth(fItems[i]));
+	}
+	BPoint edge = _MapPoint(along, far + 6);
+	BPoint screenWhere;
+	switch (fSettings.position) {
+		case DOCK_POSITION_TOP:
+			screenWhere.Set(edge.x - floorf(menuWidth / 2), edge.y);
+			break;
+		case DOCK_POSITION_LEFT:
+			screenWhere.Set(edge.x, edge.y - floorf(menuHeight / 2));
+			break;
+		case DOCK_POSITION_RIGHT:
+			screenWhere.Set(edge.x - menuWidth, edge.y - floorf(menuHeight / 2));
+			break;
+		default:
+			screenWhere.Set(edge.x - floorf(menuWidth / 2), edge.y - menuHeight);
+			break;
+	}
 	ConvertToScreen(&screenWhere);
-	screenWhere.y -= menuHeight + 6;
 	BRect clickRect(where.x - 4, where.y - 4, where.x + 4, where.y + 4);
 	ConvertToScreen(&clickRect);
 
@@ -1406,7 +1464,7 @@ DockView::_HandleDrop(BMessage* message)
 		BMessage refs(*message);
 		fPlaceholder = new DockItem(DOCK_ITEM_PLACEHOLDER);
 		fPlaceholder->id = fNextId++;
-		fItems.insert(fItems.begin() + _InsertIndexFor(where.x),
+		fItems.insert(fItems.begin() + _InsertIndexFor(_Along(where)),
 			fPlaceholder);
 		_HandleDrop(&refs);
 		return;
@@ -1435,7 +1493,105 @@ DockView::_Headroom() const
 		? fSettings.magnifiedSize - fSettings.iconSize : 0;
 	float bounce = fSettings.iconSize * 0.5f;
 	return ceilf(std::max(std::max(magnify, bounce),
-		kDragRemoveDistance - fSettings.iconSize / 2.0f)) + kLabelRoom;
+		kDragRemoveDistance - fSettings.iconSize / 2.0f))
+		+ (_IsVertical() ? kSideLabelRoom : kLabelRoom);
+}
+
+
+bool
+DockView::_IsVertical() const
+{
+	return fSettings.position == DOCK_POSITION_LEFT
+		|| fSettings.position == DOCK_POSITION_RIGHT;
+}
+
+
+float
+DockView::_Along(BPoint point) const
+{
+	return _IsVertical() ? point.y : point.x;
+}
+
+
+float
+DockView::_Depth(BPoint point) const
+{
+	BRect bounds = Bounds();
+	switch (fSettings.position) {
+		case DOCK_POSITION_TOP:
+			return point.y - bounds.top;
+		case DOCK_POSITION_LEFT:
+			return point.x - bounds.left;
+		case DOCK_POSITION_RIGHT:
+			return bounds.right - point.x;
+		default:
+			return bounds.bottom - point.y;
+	}
+}
+
+
+BPoint
+DockView::_MapPoint(float along, float depth) const
+{
+	BRect bounds = Bounds();
+	switch (fSettings.position) {
+		case DOCK_POSITION_TOP:
+			return BPoint(along, bounds.top + depth);
+		case DOCK_POSITION_LEFT:
+			return BPoint(bounds.left + depth, along);
+		case DOCK_POSITION_RIGHT:
+			return BPoint(bounds.right - depth, along);
+		default:
+			return BPoint(along, bounds.bottom - depth);
+	}
+}
+
+
+BRect
+DockView::_MapRect(float along0, float along1, float depth0,
+	float depth1) const
+{
+	BPoint a = _MapPoint(along0, depth0);
+	BPoint b = _MapPoint(along1, depth1);
+	return BRect(std::min(a.x, b.x), std::min(a.y, b.y), std::max(a.x, b.x),
+		std::max(a.y, b.y));
+}
+
+
+BRect
+DockView::_EdgeFrame(float along0, float along1, float gap,
+	float extent) const
+{
+	// A screen rectangle against the dock's edge of the screen.
+	BRect screen = fScreenFrame;
+	BRect frame;
+	switch (fSettings.position) {
+		case DOCK_POSITION_TOP:
+			frame.Set(along0, screen.top + gap, along1,
+				screen.top + gap + extent - 1);
+			break;
+		case DOCK_POSITION_LEFT:
+			frame.Set(screen.left + gap, along0,
+				screen.left + gap + extent - 1, along1);
+			break;
+		case DOCK_POSITION_RIGHT:
+			frame.Set(screen.right - gap - extent + 1, along0,
+				screen.right - gap, along1);
+			break;
+		default:
+			frame.Set(along0, screen.bottom - gap - extent + 1, along1,
+				screen.bottom - gap);
+			break;
+	}
+	return frame & screen;
+}
+
+
+float
+DockView::_IconFarDepth(const DockItem* item) const
+{
+	return fShelfNear + kPaddingBottom + _BounceOffset(item, system_time())
+		+ item->size * item->visibility;
 }
 
 
@@ -1486,10 +1642,10 @@ BRect
 DockView::_IconRect(const DockItem* item) const
 {
 	float size = item->size * item->visibility;
-	float bottom = fShelf.bottom - kPaddingBottom
-		- _BounceOffset(item, system_time());
-	return BRect(item->drawCenter - size / 2, bottom - size,
-		item->drawCenter + size / 2, bottom);
+	float near = fShelfNear + kPaddingBottom
+		+ _BounceOffset(item, system_time());
+	return _MapRect(item->drawCenter - size / 2, item->drawCenter + size / 2,
+		near, near + size);
 }
 
 
@@ -1499,7 +1655,6 @@ DockView::_Layout()
 	if (Window() == NULL)
 		return;
 
-	BRect bounds = Bounds();
 	BRect frame = Window()->Frame();
 	float base = fSettings.iconSize;
 	float magnified = fSettings.magnify ? fSettings.magnifiedSize : base;
@@ -1507,9 +1662,11 @@ DockView::_Layout()
 	float range = slot * kMagnifyRange;
 
 	float baseWidth = _BaseWidth() - 2 * kPaddingX;
-	float centerX = floorf((fScreenFrame.left + fScreenFrame.right) / 2)
-		- frame.left;
-	float left = centerX - baseWidth / 2;
+	float center = _IsVertical()
+		? floorf((fScreenFrame.top + fScreenFrame.bottom) / 2) - frame.top
+		: floorf((fScreenFrame.left + fScreenFrame.right) / 2) - frame.left;
+	float left = center - baseWidth / 2;
+	float mouse = _Along(fMouse);
 
 	// sizes from the distance between each base slot and the pointer
 	float x = left;
@@ -1521,7 +1678,7 @@ DockView::_Layout()
 			item->slotWidth = kSeparatorWidth * item->visibility;
 		} else {
 			float width = slot * item->visibility;
-			float distance = fabs(x + width / 2 - fMouse.x);
+			float distance = fabs(x + width / 2 - mouse);
 			float g = 0;
 			if (fMagnify > 0 && distance < range)
 				g = (cosf(M_PI * distance / range) + 1) / 2;
@@ -1537,7 +1694,7 @@ DockView::_Layout()
 	float fraction = 0.5f;
 	if (baseWidth > 0) {
 		fraction = std::min(1.0f,
-			std::max(0.0f, (fMouse.x - left) / baseWidth));
+			std::max(0.0f, (mouse - left) / baseWidth));
 	}
 	float newLeft = left - (total - baseWidth) * fraction;
 
@@ -1553,30 +1710,36 @@ DockView::_Layout()
 		x += item->slotWidth;
 	}
 
-	float offset = fHideProgress * (_ShelfHeight() + kBottomGap);
-	fShelf.Set(newLeft - kPaddingX, bounds.bottom - _ShelfHeight() + 1
-		+ offset, newLeft + total + kPaddingX, bounds.bottom + offset);
+	fShelfStart = newLeft - kPaddingX;
+	fShelfEnd = newLeft + total + kPaddingX;
+	fShelfNear = -fHideProgress * (_ShelfHeight() + kBottomGap);
+	fShelf = _MapRect(fShelfStart, fShelfEnd, fShelfNear,
+		fShelfNear + _ShelfHeight() - 1);
 }
 
 
 DockItem*
 DockView::_ItemAt(BPoint where, bool iconOnly) const
 {
-	if (where.y > fShelf.bottom + kBottomGap)
+	float along = _Along(where);
+	float depth = _Depth(where);
+	if (depth < fShelfNear - kBottomGap)
 		return NULL;
 
 	for (size_t i = 0; i < fItems.size(); i++) {
 		DockItem* item = fItems[i];
 		if (!is_icon_item(item) || item->visibility < 0.5f)
 			continue;
-		if (fabs(where.x - item->drawCenter) > item->slotWidth / 2)
+		if (fabs(along - item->drawCenter) > item->slotWidth / 2)
 			continue;
 
-		BRect icon = _IconRect(item);
-		float top = std::min(icon.top, fShelf.top);
-		if (where.y < top - 2)
+		float far = std::max(_IconFarDepth(item),
+			fShelfNear + _ShelfHeight() - 1);
+		if (depth > far + 2)
 			return NULL;
-		if (iconOnly && !icon.InsetByCopy(-kSpacing / 2, -4).Contains(where))
+		if (iconOnly
+			&& !_IconRect(item).InsetByCopy(-kSpacing / 2, -kSpacing / 2)
+				.Contains(where))
 			return NULL;
 		return item;
 	}
@@ -1633,31 +1796,30 @@ DockView::_UpdateFrame()
 		return;
 
 	BRect screen = fScreenFrame;
-	float baseWidth = _BaseWidth();
-	float centerX = floorf((screen.left + screen.right) / 2);
-	float halfWidth = ceilf(baseWidth / 2);
+	float center = _IsVertical() ? floorf((screen.top + screen.bottom) / 2)
+		: floorf((screen.left + screen.right) / 2);
+	float half = ceilf(_BaseWidth() / 2);
 
 	BRect frame;
-	if (fHidden && fHideProgress >= 1.0f) {
-		frame.Set(centerX - halfWidth, screen.bottom - kStripHeight + 1,
-			centerX + halfWidth, screen.bottom);
-	} else {
+	if (fHidden && fHideProgress >= 1.0f)
+		frame = _EdgeFrame(center - half, center + half, 0, kStripHeight);
+	else {
 		bool expanded = _NeedsHeadroom();
 		float side = expanded ? _SideRoom() : 0;
 		float head = expanded ? _Headroom() : 0;
-		frame.Set(centerX - halfWidth - side,
-			screen.bottom - kBottomGap - _ShelfHeight() + 1 - head,
-			centerX + halfWidth + side, screen.bottom - kBottomGap);
+		frame = _EdgeFrame(center - half - side, center + half + side,
+			kBottomGap, _ShelfHeight() + head);
 	}
-	frame.left = std::max(frame.left, screen.left);
-	frame.right = std::min(frame.right, screen.right);
 
 	BRect current = window->Frame();
 	if (frame == current)
 		return;
 
-	// Before the window grows upwards, refresh what's behind the new area.
-	if (frame.top < current.top)
+	// Before the window grows away from the edge, refresh what's behind
+	// the new area.
+	float newDepth = _IsVertical() ? frame.Width() : frame.Height();
+	float oldDepth = _IsVertical() ? current.Width() : current.Height();
+	if (newDepth > oldDepth)
 		_CaptureBackground(false);
 
 	fMouse.x += current.left - frame.left;
@@ -1675,9 +1837,10 @@ DockView::_AllocateBuffers()
 	BScreen screen(Window());
 	fScreenFrame = screen.Frame();
 
-	float height = ceilf(_ShelfHeight() + _Headroom() + kBottomGap);
-	fBackgroundFrame.Set(fScreenFrame.left, fScreenFrame.bottom - height + 1,
-		fScreenFrame.right, fScreenFrame.bottom);
+	float depth = ceilf(_ShelfHeight() + _Headroom() + kBottomGap);
+	fBackgroundFrame = _IsVertical()
+		? _EdgeFrame(fScreenFrame.top, fScreenFrame.bottom, 0, depth)
+		: _EdgeFrame(fScreenFrame.left, fScreenFrame.right, 0, depth);
 	BRect bounds = fBackgroundFrame.OffsetToCopy(B_ORIGIN);
 
 	delete fBackground;
@@ -1895,9 +2058,11 @@ void
 DockView::_UpdateHover(BPoint where)
 {
 	bool inside = false;
-	if (where.x >= fShelf.left && where.x <= fShelf.right
-		&& where.y <= fShelf.bottom + kBottomGap) {
-		if (where.y >= fShelf.top)
+	float along = _Along(where);
+	float depth = _Depth(where);
+	if (along >= fShelfStart && along <= fShelfEnd
+		&& depth >= fShelfNear - kBottomGap) {
+		if (depth <= fShelfNear + _ShelfHeight() - 1)
 			inside = true;
 		else if (fHovering)
 			inside = _ItemAt(where, false) != NULL;
@@ -1980,9 +2145,13 @@ DockView::_Render(BView* view)
 		DockItem* item = fPressedItem;
 		const BBitmap* icon = item->Icon();
 		float size = fSettings.iconSize;
-		// Kept inside the window, which only extends so far above the shelf.
-		float top = std::max(bounds.top + 2, fMouse.y - size / 2);
-		BRect rect(fMouse.x - size / 2, top, fMouse.x + size / 2, top + size);
+		BRect rect(fMouse.x - size / 2, fMouse.y - size / 2,
+			fMouse.x + size / 2, fMouse.y + size / 2);
+		// Kept inside the window, which only reaches so far from the shelf.
+		rect.OffsetBy(std::max(0.0f, bounds.left + 2 - rect.left),
+			std::max(0.0f, bounds.top + 2 - rect.top));
+		rect.OffsetBy(std::min(0.0f, bounds.right - 2 - rect.right),
+			std::min(0.0f, bounds.bottom - 2 - rect.bottom));
 		if (icon != NULL) {
 			if (fDragRemoves)
 				view->BeginLayer(110);
@@ -2028,7 +2197,10 @@ DockView::_DrawShelf(BView* view, BRect shelf)
 	top.alpha = dark ? 170 : 150;
 	rgb_color bottom = panel;
 	bottom.alpha = dark ? 200 : 185;
-	BGradientLinear gradient(shelf.LeftTop(), shelf.LeftBottom());
+	// lighter towards the middle of the screen
+	BGradientLinear gradient(
+		_MapPoint(fShelfStart, fShelfNear + _ShelfHeight() - 1),
+		_MapPoint(fShelfStart, fShelfNear));
 	gradient.AddColor(top, 0);
 	gradient.AddColor(bottom, 255);
 	view->FillRect(shelf, gradient);
@@ -2059,9 +2231,9 @@ DockView::_DrawItem(BView* view, DockItem* item)
 		view->SetDrawingMode(B_OP_ALPHA);
 		view->SetBlendingMode(B_PIXEL_ALPHA, B_ALPHA_OVERLAY);
 		view->SetHighColor(text);
-		float x = floorf(item->drawCenter) + 0.5f;
-		view->StrokeLine(BPoint(x, fShelf.top + 8),
-			BPoint(x, fShelf.bottom - 8));
+		float along = floorf(item->drawCenter) + 0.5f;
+		view->StrokeLine(_MapPoint(along, fShelfNear + 8),
+			_MapPoint(along, fShelfNear + _ShelfHeight() - 8));
 		return;
 	}
 
@@ -2088,8 +2260,8 @@ DockView::_DrawItem(BView* view, DockItem* item)
 	if (item->IsRunning()) {
 		text.alpha = (uint8)(220 * item->visibility);
 		view->SetHighColor(text);
-		view->FillEllipse(BPoint(item->drawCenter,
-			fShelf.bottom - kPaddingBottom / 2), 2.2f, 2.2f);
+		view->FillEllipse(_MapPoint(item->drawCenter,
+			fShelfNear + kPaddingBottom / 2), 2.2f, 2.2f);
 	}
 }
 
@@ -2104,23 +2276,40 @@ DockView::_DrawLabel(BView* view, DockItem* item)
 	BString name = item->Name();
 	font_height height;
 	font.GetHeight(&height);
-	float textWidth = std::min(view->StringWidth(name.String()), 360.0f);
+	float maxWidth = _IsVertical() ? kSideLabelRoom - 40 : 360.0f;
+	float textWidth = std::min(view->StringWidth(name.String()), maxWidth);
 	if (textWidth < view->StringWidth(name.String()))
 		view->TruncateString(&name, B_TRUNCATE_END, textWidth);
 
 	BRect icon = _IconRect(item);
 	float labelHeight = ceilf(height.ascent + height.descent) + 8;
 	BRect label(0, 0, ceilf(textWidth) + 20, labelHeight);
-	label.OffsetTo(floorf(item->drawCenter - label.Width() / 2),
-		floorf(icon.top - 10 - label.Height()));
+	BPoint iconCenter((icon.left + icon.right) / 2,
+		(icon.top + icon.bottom) / 2);
+	switch (fSettings.position) {
+		case DOCK_POSITION_TOP:
+			label.OffsetTo(floorf(iconCenter.x - label.Width() / 2),
+				ceilf(icon.bottom + 10));
+			break;
+		case DOCK_POSITION_LEFT:
+			label.OffsetTo(ceilf(icon.right + 10),
+				floorf(iconCenter.y - label.Height() / 2));
+			break;
+		case DOCK_POSITION_RIGHT:
+			label.OffsetTo(floorf(icon.left - 10 - label.Width()),
+				floorf(iconCenter.y - label.Height() / 2));
+			break;
+		default:
+			label.OffsetTo(floorf(iconCenter.x - label.Width() / 2),
+				floorf(icon.top - 10 - label.Height()));
+			break;
+	}
 
-	BRect bounds = Bounds();
-	if (label.left < bounds.left + 2)
-		label.OffsetBy(bounds.left + 2 - label.left, 0);
-	if (label.right > bounds.right - 2)
-		label.OffsetBy(bounds.right - 2 - label.right, 0);
-	if (label.top < bounds.top + 1)
-		label.OffsetBy(0, bounds.top + 1 - label.top);
+	BRect bounds = Bounds().InsetByCopy(2, 2);
+	label.OffsetBy(std::max(0.0f, bounds.left - label.left),
+		std::max(0.0f, bounds.top - label.top));
+	label.OffsetBy(std::min(0.0f, bounds.right - label.right),
+		std::min(0.0f, bounds.bottom - label.bottom));
 
 	rgb_color background = ui_color(B_TOOL_TIP_BACKGROUND_COLOR);
 	rgb_color text = ui_color(B_TOOL_TIP_TEXT_COLOR);
@@ -2132,10 +2321,33 @@ DockView::_DrawLabel(BView* view, DockItem* item)
 	view->FillRoundRect(label, 6, 6);
 
 	// a small pointer towards the icon
-	float tipX = std::min(std::max(item->drawCenter, label.left + 10),
+	float tipX = std::min(std::max(iconCenter.x, label.left + 10),
 		label.right - 10);
-	BPoint tip[3] = { BPoint(tipX - 6, label.bottom),
-		BPoint(tipX + 6, label.bottom), BPoint(tipX, label.bottom + 6) };
+	float tipY = std::min(std::max(iconCenter.y, label.top + 8),
+		label.bottom - 8);
+	BPoint tip[3];
+	switch (fSettings.position) {
+		case DOCK_POSITION_TOP:
+			tip[0].Set(tipX - 6, label.top);
+			tip[1].Set(tipX + 6, label.top);
+			tip[2].Set(tipX, label.top - 6);
+			break;
+		case DOCK_POSITION_LEFT:
+			tip[0].Set(label.left, tipY - 6);
+			tip[1].Set(label.left, tipY + 6);
+			tip[2].Set(label.left - 6, tipY);
+			break;
+		case DOCK_POSITION_RIGHT:
+			tip[0].Set(label.right, tipY - 6);
+			tip[1].Set(label.right, tipY + 6);
+			tip[2].Set(label.right + 6, tipY);
+			break;
+		default:
+			tip[0].Set(tipX - 6, label.bottom);
+			tip[1].Set(tipX + 6, label.bottom);
+			tip[2].Set(tipX, label.bottom + 6);
+			break;
+	}
 	view->FillPolygon(tip, 3);
 
 	rgb_color edge = text;
@@ -2147,4 +2359,68 @@ DockView::_DrawLabel(BView* view, DockItem* item)
 	view->SetLowColor(background);
 	view->DrawString(name.String(), BPoint(label.left + 10,
 		label.top + 4 + ceilf(height.ascent)));
+}
+
+
+// #pragma mark - settings
+
+
+void
+DockView::_ApplySettings(const DockSettings& settings)
+{
+	bool geometry = settings.iconSize != fSettings.iconSize
+		|| settings.magnifiedSize != fSettings.magnifiedSize
+		|| settings.magnify != fSettings.magnify
+		|| settings.position != fSettings.position;
+	bool moved = settings.position != fSettings.position;
+	bool autoHide = settings.autoHide != fSettings.autoHide;
+
+	fSettings.iconSize = settings.iconSize;
+	fSettings.magnifiedSize = settings.magnifiedSize;
+	fSettings.magnify = settings.magnify;
+	fSettings.autoHide = settings.autoHide;
+	fSettings.position = settings.position;
+	fSettings.Save();
+
+	if (moved) {
+		fHovering = false;
+		fMagnify = 0;
+		fLabelItem = NULL;
+		fMouse.Set(-10000, -10000);
+		fHidden = false;
+		fHideProgress = 0;
+		for (size_t i = 0; i < fItems.size(); i++)
+			fItems[i]->drawCenter = -1;
+	}
+
+	if (geometry) {
+		_AllocateBuffers();
+		Looper()->PostMessage(kMsgRecapture, this);
+	}
+
+	if (autoHide && !fSettings.autoHide)
+		_Reveal();
+	_ScheduleAutoHide();
+	_StartAnimation();
+
+	if (fSettingsWindow.IsValid()) {
+		BMessage update(kMsgSettingsUpdated);
+		fSettings.ArchiveAppearance(update);
+		fSettingsWindow.SendMessage(&update);
+	}
+}
+
+
+void
+DockView::_ShowSettings()
+{
+	if (fSettingsWindow.IsValid()) {
+		fSettingsWindow.SendMessage(kMsgShowSettings);
+		return;
+	}
+
+	DockSettingsWindow* window = new DockSettingsWindow(BMessenger(this),
+		fSettings);
+	fSettingsWindow = BMessenger(window);
+	window->Show();
 }

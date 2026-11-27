@@ -8,6 +8,7 @@
 
 #include <Application.h>
 
+#include "DockSettingsWindow.h"
 #include "DockView.h"
 
 
@@ -32,6 +33,13 @@ DockWindow::QuitRequested()
 {
 	be_app->PostMessage(B_QUIT_REQUESTED);
 	return true;
+}
+
+
+void
+DockWindow::ShowSettings()
+{
+	PostMessage(kMsgShowSettings, fView);
 }
 
 

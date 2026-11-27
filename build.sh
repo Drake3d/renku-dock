@@ -46,7 +46,8 @@ INCLUDES="$INCLUDES -idirafter $HEADERS/posix -idirafter $HEADERS/glibc \
 CXXFLAGS="-O2 -Wall -Wno-multichar -Wno-unused -std=gnu++17 -fPIC"
 
 OBJECTS=""
-for source in DockApp DockItem DockSettings DockView DockWindow; do
+for source in DockApp DockItem DockSettings DockSettingsWindow DockView \
+		DockWindow; do
 	echo "CXX $source.cpp"
 	$CXX $CXXFLAGS $INCLUDES -c $source.cpp -o "$OUT/$source.o"
 	OBJECTS="$OBJECTS $OUT/$source.o"

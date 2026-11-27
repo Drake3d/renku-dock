@@ -61,10 +61,7 @@ DockSettings::Load()
 	if (status != B_OK)
 		return status;
 
-	archive.FindInt32("icon size", &iconSize);
-	archive.FindInt32("magnified size", &magnifiedSize);
-	archive.FindBool("magnify", &magnify);
-	archive.FindBool("auto hide", &autoHide);
+	UnarchiveAppearance(archive);
 
 	BMessage app;
 	if (archive.FindMessage("app", 0, &app) == B_OK) {
@@ -96,10 +93,7 @@ DockSettings::Save() const
 		return status;
 
 	BMessage archive('DkSt');
-	archive.AddInt32("icon size", iconSize);
-	archive.AddInt32("magnified size", magnifiedSize);
-	archive.AddBool("magnify", magnify);
-	archive.AddBool("auto hide", autoHide);
+	ArchiveAppearance(archive);
 	if (pinned.empty())
 		archive.AddBool("empty", true);
 
@@ -122,12 +116,48 @@ DockSettings::Save() const
 
 
 void
-DockSettings::_SetDefaults()
+DockSettings::ArchiveAppearance(BMessage& message) const
+{
+	message.RemoveName("icon size");
+	message.RemoveName("magnified size");
+	message.RemoveName("magnify");
+	message.RemoveName("auto hide");
+	message.RemoveName("position");
+	message.AddInt32("icon size", iconSize);
+	message.AddInt32("magnified size", magnifiedSize);
+	message.AddBool("magnify", magnify);
+	message.AddBool("auto hide", autoHide);
+	message.AddInt32("position", position);
+}
+
+
+void
+DockSettings::UnarchiveAppearance(const BMessage& message)
+{
+	message.FindInt32("icon size", &iconSize);
+	message.FindInt32("magnified size", &magnifiedSize);
+	message.FindBool("magnify", &magnify);
+	message.FindBool("auto hide", &autoHide);
+	message.FindInt32("position", &position);
+	_Sanitize();
+}
+
+
+void
+DockSettings::SetAppearanceDefaults()
 {
 	iconSize = 48;
 	magnifiedSize = 80;
 	magnify = true;
 	autoHide = false;
+	position = DOCK_POSITION_BOTTOM;
+}
+
+
+void
+DockSettings::_SetDefaults()
+{
+	SetAppearanceDefaults();
 
 	pinned.clear();
 	for (int32 i = 0; kDefaultApps[i] != NULL; i++) {
@@ -147,6 +177,8 @@ DockSettings::_Sanitize()
 		iconSize = kMaxIconSize;
 	if (magnifiedSize < iconSize)
 		magnifiedSize = iconSize;
-	if (magnifiedSize > 128)
-		magnifiedSize = 128;
+	if (magnifiedSize > kMaxMagnifiedSize)
+		magnifiedSize = kMaxMagnifiedSize;
+	if (position < DOCK_POSITION_BOTTOM || position > DOCK_POSITION_TOP)
+		position = DOCK_POSITION_BOTTOM;
 }

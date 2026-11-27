@@ -17,6 +17,7 @@ public:
 								DockWindow();
 
 	virtual	bool				QuitRequested();
+			void				ShowSettings();
 	virtual	void				ScreenChanged(BRect frame, color_space mode);
 	virtual	void				WorkspaceActivated(int32 workspace,
 									bool active);

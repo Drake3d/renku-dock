@@ -23,9 +23,21 @@ public:
 
 	virtual void ReadyToRun()
 	{
-		DockWindow* window = new DockWindow();
-		window->Show();
+		fWindow = new DockWindow();
+		fWindow->Show();
 	}
+
+	virtual void MessageReceived(BMessage* message)
+	{
+		// Opening Dock again, from Tracker or a menu, shows its settings.
+		if (message->what == B_SILENT_RELAUNCH && fWindow != NULL)
+			fWindow->ShowSettings();
+		else
+			BApplication::MessageReceived(message);
+	}
+
+private:
+	DockWindow*	fWindow = NULL;
 };
 
 

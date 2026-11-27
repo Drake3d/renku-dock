@@ -5,7 +5,8 @@ NAME = Dock
 TYPE = APP
 APP_MIME_SIG = application/x-vnd.Renku-Dock
 
-SRCS = DockApp.cpp DockItem.cpp DockSettings.cpp DockView.cpp DockWindow.cpp
+SRCS = DockApp.cpp DockItem.cpp DockSettings.cpp DockSettingsWindow.cpp \
+	DockView.cpp DockWindow.cpp
 RDEFS = Dock.rdef
 
 LIBS = be localestub $(STDCPPLIBS)

@@ -9,6 +9,7 @@ Application Dock :
 	DockApp.cpp
 	DockItem.cpp
 	DockSettings.cpp
+	DockSettingsWindow.cpp
 	DockView.cpp
 	DockWindow.cpp
 	: be localestub [ TargetLibsupc++ ]
@@ -19,5 +20,6 @@ DoCatalogs Dock :
 	x-vnd.Renku-Dock
 	:
 	DockItem.cpp
+	DockSettingsWindow.cpp
 	DockView.cpp
 	;
