@@ -1,5 +1,7 @@
 # Dock
 
+![Dock on RenkuOS](screenshot.png)
+
 A macOS-style dock for RenkuOS: a floating shelf of application icons at the
 bottom of the screen.
 
