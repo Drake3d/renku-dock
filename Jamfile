@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: MIT
+# For building in the RenkuOS tree as src/apps/dock.
+
+SubDir HAIKU_TOP src apps dock ;
+
+UsePrivateHeaders interface ;
+
+Application Dock :
+	DockApp.cpp
+	DockItem.cpp
+	DockSettings.cpp
+	DockView.cpp
+	DockWindow.cpp
+	: be localestub [ TargetLibsupc++ ]
+	: Dock.rdef
+	;
+
+DoCatalogs Dock :
+	x-vnd.Renku-Dock
+	:
+	DockItem.cpp
+	DockView.cpp
+	;

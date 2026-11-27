@@ -1,0 +1,21 @@
+## SPDX-License-Identifier: MIT
+## Builds Dock on RenkuOS itself with the makefile-engine: run `make`.
+
+NAME = Dock
+TYPE = APP
+APP_MIME_SIG = application/x-vnd.Renku-Dock
+
+SRCS = DockApp.cpp DockItem.cpp DockSettings.cpp DockView.cpp DockWindow.cpp
+RDEFS = Dock.rdef
+
+LIBS = be localestub $(STDCPPLIBS)
+SYSTEM_INCLUDE_PATHS = $(shell findpaths -e B_FIND_PATH_HEADERS_DIRECTORY \
+	private/interface)
+
+OPTIMIZE := FULL
+WARNINGS = ALL
+
+## Include the Makefile-Engine
+DEVEL_DIRECTORY := \
+	$(shell findpaths -r "makefile_engine" B_FIND_PATH_DEVELOP_DIRECTORY)
+include $(DEVEL_DIRECTORY)/etc/makefile-engine
