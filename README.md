@@ -1,6 +1,6 @@
 # Dock
 
-![Dock on RenkuOS](screenshot.png)
+![Dock on RenkuOS](img/screenshot.png)
 
 A macOS-style dock for RenkuOS: a floating shelf of application icons along
 the bottom, left, right or top edge of the screen.
@@ -24,7 +24,7 @@ the bottom, left, right or top edge of the screen.
 
 ## Settings
 
-![Dock settings](screenshot-settings.png) ![Dock on the left](screenshot-left.png)
+![Dock settings](img/screenshot-settings.png) ![Dock on the left](img/screenshot-left.png)
 
 Choose *Dock settings…* from the separator's menu, or open Dock again from
 Tracker, to set:
@@ -51,6 +51,14 @@ To start it at login, add this line to
 `~/config/settings/boot/UserBootscript`:
 
     /path/to/Dock &
+
+## Source layout
+
+    src/            the application and its windows
+    src/model/      dock items and settings
+    src/views/      the dock view: layout, drawing, animation and input
+    resources/      Dock.rdef (signature, version, flags)
+    img/            screenshots
 
 ## Known limits
 

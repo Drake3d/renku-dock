@@ -5,13 +5,22 @@ SubDir HAIKU_TOP src apps dock ;
 
 UsePrivateHeaders interface ;
 
+SubDirHdrs $(SUBDIR) src ;
+SubDirHdrs $(SUBDIR) src model ;
+SubDirHdrs $(SUBDIR) src views ;
+
+SEARCH_SOURCE += [ FDirName $(SUBDIR) src ] ;
+SEARCH_SOURCE += [ FDirName $(SUBDIR) src model ] ;
+SEARCH_SOURCE += [ FDirName $(SUBDIR) src views ] ;
+SEARCH_SOURCE += [ FDirName $(SUBDIR) resources ] ;
+
 Application Dock :
 	DockApp.cpp
+	DockSettingsWindow.cpp
+	DockWindow.cpp
 	DockItem.cpp
 	DockSettings.cpp
-	DockSettingsWindow.cpp
 	DockView.cpp
-	DockWindow.cpp
 	: be localestub [ TargetLibsupc++ ]
 	: Dock.rdef
 	;
