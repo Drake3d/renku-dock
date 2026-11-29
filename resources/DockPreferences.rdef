@@ -1,0 +1,23 @@
+/*
+ * Copyright 2026, RenkuOS contributors.
+ * SPDX-License-Identifier: MIT
+ */
+
+resource app_signature "application/x-vnd.Renku-DockPreferences";
+
+resource app_name_catalog_entry
+	"x-vnd.Renku-DockPreferences:System name:Dock";
+
+resource app_version {
+	major  = 1,
+	middle = 0,
+	minor  = 0,
+
+	variety = B_APPV_ALPHA,
+	internal = 0,
+
+	short_info = "Dock",
+	long_info  = "Dock preferences ©2026 RenkuOS contributors"
+};
+
+resource app_flags B_SINGLE_LAUNCH;

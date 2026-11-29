@@ -144,6 +144,8 @@ private:
 			BPoint				fMouse;
 			bool				fHovering;
 			float				fMagnify;
+			int32				fLastMagnification;
+				// restored when magnification is switched back on
 			bool				fHidden;
 			float				fHideProgress;
 			bigtime_t			fSmoothUntil;

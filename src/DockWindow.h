@@ -18,6 +18,7 @@ public:
 
 	virtual	bool				QuitRequested();
 			void				ShowSettings();
+			void				ForwardToView(BMessage* message);
 	virtual	void				ScreenChanged(BRect frame, color_space mode);
 	virtual	void				WorkspaceActivated(int32 workspace,
 									bool active);

@@ -6,11 +6,11 @@
 
 #include <Application.h>
 
+#include "DockSettings.h"
+#include "DockSettingsWindow.h"
 #include "DockWindow.h"
 
 
-extern const char* kDockSignature;
-const char* kDockSignature = "application/x-vnd.Renku-Dock";
 
 
 class DockApp : public BApplication {
@@ -30,10 +30,23 @@ public:
 	virtual void MessageReceived(BMessage* message)
 	{
 		// Opening Dock again, from Tracker or a menu, shows its settings.
-		if (message->what == B_SILENT_RELAUNCH && fWindow != NULL)
-			fWindow->ShowSettings();
-		else
-			BApplication::MessageReceived(message);
+		switch (message->what) {
+			case B_SILENT_RELAUNCH:
+				if (fWindow != NULL)
+					fWindow->ShowSettings();
+				break;
+
+			// from the Dock preference panel
+			case kMsgApplySettings:
+			case kMsgWatchSettings:
+				if (fWindow != NULL)
+					fWindow->ForwardToView(message);
+				break;
+
+			default:
+				BApplication::MessageReceived(message);
+				break;
+		}
 	}
 
 private:

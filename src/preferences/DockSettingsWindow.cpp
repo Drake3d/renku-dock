@@ -8,6 +8,7 @@
 
 #include <algorithm>
 
+#include <Application.h>
 #include <Button.h>
 #include <Catalog.h>
 #include <CheckBox.h>
@@ -27,22 +28,56 @@
 enum {
 	kMsgPosition		= 'dsPo',
 	kMsgSize			= 'dsSz',
-	kMsgMagnify			= 'dsMg',
-	kMsgMagnifiedSize	= 'dsMs',
+	kMsgMagnification	= 'dsMg',
 	kMsgAutoHide		= 'dsAh',
 	kMsgDefaults		= 'dsDf'
 };
+
+
+static const uint32 kWindowFlags = B_NOT_RESIZABLE | B_NOT_ZOOMABLE
+	| B_AUTO_UPDATE_SIZE_LIMITS | B_ASYNCHRONOUS_CONTROLS | B_CLOSE_ON_ESCAPE;
 
 
 DockSettingsWindow::DockSettingsWindow(BMessenger dock,
 	const DockSettings& settings)
 	:
 	BWindow(BRect(0, 0, 360, 240), B_TRANSLATE("Dock settings"),
-		B_TITLED_WINDOW, B_NOT_RESIZABLE | B_NOT_ZOOMABLE
-			| B_AUTO_UPDATE_SIZE_LIMITS | B_ASYNCHRONOUS_CONTROLS
-			| B_CLOSE_ON_ESCAPE),
+		B_TITLED_WINDOW, kWindowFlags),
 	fDock(dock),
+	fStandalone(false),
 	fSettings(settings)
+{
+	_Init();
+}
+
+
+DockSettingsWindow::DockSettingsWindow()
+	:
+	BWindow(BRect(0, 0, 360, 240), B_TRANSLATE_SYSTEM_NAME("Dock"),
+		B_TITLED_WINDOW, kWindowFlags),
+	fStandalone(true)
+{
+	fSettings.Load();
+	_Init();
+
+	// Hear about changes made from the dock's own menu.
+	BMessage watch(kMsgWatchSettings);
+	watch.AddMessenger("target", BMessenger(this));
+	BMessenger(kDockSignature).SendMessage(&watch);
+}
+
+
+bool
+DockSettingsWindow::QuitRequested()
+{
+	if (fStandalone)
+		be_app->PostMessage(B_QUIT_REQUESTED);
+	return true;
+}
+
+
+void
+DockSettingsWindow::_Init()
 {
 	BPopUpMenu* positionMenu = new BPopUpMenu("position");
 	struct { const char* label; int32 position; } kPositions[] = {
@@ -66,13 +101,13 @@ DockSettingsWindow::DockSettingsWindow(BMessenger dock,
 	fSizeSlider->SetHashMarks(B_HASH_MARKS_BOTTOM);
 	fSizeSlider->SetHashMarkCount(5);
 
-	fMagnifyBox = new BCheckBox("magnify", B_TRANSLATE("Magnification"),
-		new BMessage(kMsgMagnify));
-
-	fMagnifySlider = new BSlider("magnified size", NULL,
-		new BMessage(kMsgMagnifiedSize), DockSettings::kMinIconSize,
-		DockSettings::kMaxMagnifiedSize, B_HORIZONTAL);
-	fMagnifySlider->SetLimitLabels(B_TRANSLATE("Less"), B_TRANSLATE("More"));
+	fMagnifySlider = new BSlider("magnification",
+		B_TRANSLATE("Magnification"), new BMessage(kMsgMagnification), 0,
+		DockSettings::kMaxMagnification, B_HORIZONTAL);
+	fMagnifySlider->SetLimitLabels(B_TRANSLATE("None"), B_TRANSLATE("Max"));
+	fMagnifySlider->SetHashMarks(B_HASH_MARKS_BOTTOM);
+	fMagnifySlider->SetHashMarkCount(5);
+	fMagnifySlider->SetKeyIncrementValue(5);
 
 	fAutoHideBox = new BCheckBox("auto hide",
 		B_TRANSLATE("Automatically hide and show the Dock"),
@@ -85,10 +120,7 @@ DockSettingsWindow::DockSettingsWindow(BMessenger dock,
 		.SetInsets(B_USE_WINDOW_SPACING)
 		.Add(fPositionField)
 		.Add(fSizeSlider)
-		.AddGroup(B_VERTICAL, 0)
-			.Add(fMagnifyBox)
-			.Add(fMagnifySlider)
-		.End()
+		.Add(fMagnifySlider)
 		.Add(fAutoHideBox)
 		.Add(new BSeparatorView(B_HORIZONTAL))
 		.AddGroup(B_HORIZONTAL)
@@ -113,23 +145,11 @@ DockSettingsWindow::MessageReceived(BMessage* message)
 
 		case kMsgSize:
 			fSettings.iconSize = fSizeSlider->Value();
-			if (fSettings.magnifiedSize < fSettings.iconSize) {
-				fSettings.magnifiedSize = fSettings.iconSize;
-				fMagnifySlider->SetValue(fSettings.magnifiedSize);
-			}
 			_SendSettings();
 			break;
 
-		case kMsgMagnify:
-			fSettings.magnify = fMagnifyBox->Value() == B_CONTROL_ON;
-			fMagnifySlider->SetEnabled(fSettings.magnify);
-			_SendSettings();
-			break;
-
-		case kMsgMagnifiedSize:
-			fSettings.magnifiedSize = std::max(fSettings.iconSize,
-				fMagnifySlider->Value());
-			fMagnifySlider->SetValue(fSettings.magnifiedSize);
+		case kMsgMagnification:
+			fSettings.magnification = fMagnifySlider->Value();
 			_SendSettings();
 			break;
 
@@ -172,9 +192,7 @@ DockSettingsWindow::_UpdateControls()
 	}
 
 	fSizeSlider->SetValue(fSettings.iconSize);
-	fMagnifyBox->SetValue(fSettings.magnify ? B_CONTROL_ON : B_CONTROL_OFF);
-	fMagnifySlider->SetValue(fSettings.magnifiedSize);
-	fMagnifySlider->SetEnabled(fSettings.magnify);
+	fMagnifySlider->SetValue(fSettings.magnification);
 	fAutoHideBox->SetValue(fSettings.autoHide ? B_CONTROL_ON : B_CONTROL_OFF);
 }
 
@@ -184,5 +202,16 @@ DockSettingsWindow::_SendSettings()
 {
 	BMessage message(kMsgApplySettings);
 	fSettings.ArchiveAppearance(message);
-	fDock.SendMessage(&message);
+
+	BMessenger dock = fDock;
+	if (fStandalone)
+		dock = BMessenger(kDockSignature);
+	if (dock.SendMessage(&message) == B_OK)
+		return;
+
+	// The dock isn't running: it picks this up from the file when it starts.
+	DockSettings settings;
+	settings.Load();
+	settings.UnarchiveAppearance(message);
+	settings.Save();
 }

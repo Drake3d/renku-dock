@@ -23,8 +23,10 @@ enum {
 		// to the dock: appearance fields as in DockSettings::Archive...()
 	kMsgSettingsUpdated	= 'dkSU',
 		// to the settings window: the dock's current appearance
-	kMsgShowSettings	= 'dkSS'
+	kMsgShowSettings	= 'dkSS',
 		// open the settings window, or bring it to the front
+	kMsgWatchSettings	= 'dkSW'
+		// to the dock: "target" messenger gets kMsgSettingsUpdated
 };
 
 
@@ -32,19 +34,26 @@ class DockSettingsWindow : public BWindow {
 public:
 								DockSettingsWindow(BMessenger dock,
 									const DockSettings& settings);
+									// inside the dock
+								DockSettingsWindow();
+									// the Dock preferences app: reads the
+									// settings file and finds the dock by
+									// its signature
 
 	virtual	void				MessageReceived(BMessage* message);
+	virtual	bool				QuitRequested();
 
 private:
+			void				_Init();
 			void				_UpdateControls();
 			void				_SendSettings();
 
 			BMessenger			fDock;
+			bool				fStandalone;
 			DockSettings		fSettings;
 
 			BMenuField*			fPositionField;
 			BSlider*			fSizeSlider;
-			BCheckBox*			fMagnifyBox;
 			BSlider*			fMagnifySlider;
 			BCheckBox*			fAutoHideBox;
 			BButton*			fDefaultsButton;

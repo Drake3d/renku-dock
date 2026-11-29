@@ -26,7 +26,7 @@ enum dock_item_kind {
 
 // Icons are rendered once at this size and scaled down when drawn, so
 // magnification stays sharp.
-static const int32 kIconRenderSize = 128;
+static const int32 kIconRenderSize = 192;
 
 
 class DockItem {

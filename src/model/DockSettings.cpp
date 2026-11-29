@@ -11,6 +11,10 @@
 #include <Path.h>
 
 
+const char* kDockSignature = "application/x-vnd.Renku-Dock";
+const char* kDockPreferencesSignature
+	= "application/x-vnd.Renku-DockPreferences";
+
 static const char* kSettingsFileName = "Dock settings";
 
 static const char* kDefaultApps[] = {
@@ -115,17 +119,25 @@ DockSettings::Save() const
 }
 
 
+int32
+DockSettings::MagnifiedSize() const
+{
+	if (kMaxMagnifiedSize <= iconSize)
+		return iconSize;
+	return iconSize + (kMaxMagnifiedSize - iconSize) * magnification
+		/ kMaxMagnification;
+}
+
+
 void
 DockSettings::ArchiveAppearance(BMessage& message) const
 {
 	message.RemoveName("icon size");
-	message.RemoveName("magnified size");
-	message.RemoveName("magnify");
+	message.RemoveName("magnification");
 	message.RemoveName("auto hide");
 	message.RemoveName("position");
 	message.AddInt32("icon size", iconSize);
-	message.AddInt32("magnified size", magnifiedSize);
-	message.AddBool("magnify", magnify);
+	message.AddInt32("magnification", magnification);
 	message.AddBool("auto hide", autoHide);
 	message.AddInt32("position", position);
 }
@@ -135,8 +147,19 @@ void
 DockSettings::UnarchiveAppearance(const BMessage& message)
 {
 	message.FindInt32("icon size", &iconSize);
-	message.FindInt32("magnified size", &magnifiedSize);
-	message.FindBool("magnify", &magnify);
+	if (message.FindInt32("magnification", &magnification) != B_OK) {
+		// Settings from before the magnification level: an on/off switch
+		// and a size.
+		int32 magnifiedSize;
+		bool magnify;
+		if (message.FindBool("magnify", &magnify) == B_OK && !magnify)
+			magnification = 0;
+		else if (message.FindInt32("magnified size", &magnifiedSize) == B_OK
+			&& kMaxMagnifiedSize > iconSize) {
+			magnification = (magnifiedSize - iconSize) * kMaxMagnification
+				/ (kMaxMagnifiedSize - iconSize);
+		}
+	}
 	message.FindBool("auto hide", &autoHide);
 	message.FindInt32("position", &position);
 	_Sanitize();
@@ -147,8 +170,7 @@ void
 DockSettings::SetAppearanceDefaults()
 {
 	iconSize = 48;
-	magnifiedSize = 80;
-	magnify = true;
+	magnification = kDefaultMagnification;
 	autoHide = false;
 	position = DOCK_POSITION_BOTTOM;
 }
@@ -175,10 +197,10 @@ DockSettings::_Sanitize()
 		iconSize = kMinIconSize;
 	if (iconSize > kMaxIconSize)
 		iconSize = kMaxIconSize;
-	if (magnifiedSize < iconSize)
-		magnifiedSize = iconSize;
-	if (magnifiedSize > kMaxMagnifiedSize)
-		magnifiedSize = kMaxMagnifiedSize;
+	if (magnification < 0)
+		magnification = 0;
+	if (magnification > kMaxMagnification)
+		magnification = kMaxMagnification;
 	if (position < DOCK_POSITION_BOTTOM || position > DOCK_POSITION_TOP)
 		position = DOCK_POSITION_BOTTOM;
 }

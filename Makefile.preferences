@@ -1,0 +1,25 @@
+## SPDX-License-Identifier: MIT
+## Builds the Dock preference panel on RenkuOS with the makefile-engine:
+## run `make -f Makefile.preferences`.
+
+NAME = DockPreferences
+TYPE = APP
+APP_MIME_SIG = application/x-vnd.Renku-DockPreferences
+
+SRCS = \
+	src/preferences/DockPreferencesApp.cpp \
+	src/preferences/DockSettingsWindow.cpp \
+	src/model/DockSettings.cpp
+RDEFS = resources/DockPreferences.rdef
+
+LOCAL_INCLUDE_PATHS = src src/model src/preferences
+
+LIBS = be localestub $(STDCPPLIBS)
+
+OPTIMIZE := FULL
+WARNINGS = ALL
+
+## Include the Makefile-Engine
+DEVEL_DIRECTORY := \
+	$(shell findpaths -r "makefile_engine" B_FIND_PATH_DEVELOP_DIRECTORY)
+include $(DEVEL_DIRECTORY)/etc/makefile-engine

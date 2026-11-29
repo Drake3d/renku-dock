@@ -22,20 +22,38 @@ the bottom, left, right or top edge of the screen.
 - **Frosted shelf**: RenkuOS windows can't be translucent, so the dock captures
   the desktop behind itself and draws a blurred, tinted copy.
 
-## Settings
+## Preferences
 
-![Dock settings](img/screenshot-settings.png) ![Dock on the left](img/screenshot-left.png)
+![Dock in the Preferences menu](img/screenshot-preferences-menu.png)
+![Dock preferences](img/screenshot-settings.png)
 
-Choose *Dock settings…* from the separator's menu, or open Dock again from
-Tracker, to set:
+Dock has its own preference panel, listed as *Dock* under Preferences in the
+Deskbar menu. It also opens from *Dock settings…* in the separator's menu, or
+by opening Dock again from Tracker. It sets:
 
 - the position on screen: bottom, left, right or top
 - the icon size
-- magnification, and how much
+- magnification, from *None* up to *Max*, where the icon under the pointer
+  grows to 192 pixels
 - whether the dock hides itself until the pointer reaches its edge
 
-Changes apply straight away. *Defaults* puts everything back. Settings are
-saved in `~/config/settings/Dock settings`.
+![Magnification at Max](img/screenshot-magnification.png)
+
+Changes apply straight away, and *Defaults* puts everything back. The panel
+works whether or not the dock is running. Settings are saved in
+`~/config/settings/Dock settings`.
+
+## Installing
+
+On RenkuOS, from this folder:
+
+    ./install.sh
+
+This builds both programs. It puts Dock in `~/config/non-packaged/apps`, set
+to start at login, and the preference panel in
+`~/config/non-packaged/preferences`, linked into the Preferences menu. To
+install binaries built elsewhere instead, run
+`./install.sh path/to/Dock path/to/DockPreferences`.
 
 ## Building
 
@@ -43,26 +61,24 @@ Cross-compiling from a host with a RenkuOS build tree (x86_64):
 
     RENKU_SOURCE=/path/to/Source ./build.sh
 
-The binary is `objects/Dock`. On RenkuOS itself, run `make`. To build it in
-the tree, copy this folder to `src/apps/dock` and add it to
-`src/apps/Jamfile`.
-
-To start it at login, add this line to
-`~/config/settings/boot/UserBootscript`:
-
-    /path/to/Dock &
+This makes `objects/Dock` and `objects/DockPreferences`. On RenkuOS itself,
+run `make` for Dock and `make -f Makefile.preferences` for the preference
+panel. To build them in the tree, copy this folder to `src/apps/dock` and add
+it to `src/apps/Jamfile`.
 
 ## Source layout
 
-    src/            the application and its windows
-    src/model/      dock items and settings
-    src/views/      the dock view: layout, drawing, animation and input
-    resources/      Dock.rdef (signature, version, flags)
-    img/            screenshots
+    src/              the application and its window
+    src/model/        dock items and settings
+    src/preferences/  the settings window and the preference panel app
+    src/views/        the dock view: layout, drawing, animation and input
+    resources/        Dock.rdef and DockPreferences.rdef
+    img/              screenshots
 
 ## Known limits
 
 - On the right or top, the dock can overlap Deskbar while it's magnified.
+- The preference panel uses the generic application icon for now.
 - The frosted background is captured when the dock grows or when you switch
   workspace, so a window moved behind the shelf shows through slightly stale
   until then.

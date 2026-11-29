@@ -7,22 +7,32 @@ UsePrivateHeaders interface ;
 
 SubDirHdrs $(SUBDIR) src ;
 SubDirHdrs $(SUBDIR) src model ;
+SubDirHdrs $(SUBDIR) src preferences ;
 SubDirHdrs $(SUBDIR) src views ;
 
 SEARCH_SOURCE += [ FDirName $(SUBDIR) src ] ;
 SEARCH_SOURCE += [ FDirName $(SUBDIR) src model ] ;
+SEARCH_SOURCE += [ FDirName $(SUBDIR) src preferences ] ;
 SEARCH_SOURCE += [ FDirName $(SUBDIR) src views ] ;
 SEARCH_SOURCE += [ FDirName $(SUBDIR) resources ] ;
 
 Application Dock :
 	DockApp.cpp
-	DockSettingsWindow.cpp
 	DockWindow.cpp
+	DockSettingsWindow.cpp
 	DockItem.cpp
 	DockSettings.cpp
 	DockView.cpp
 	: be localestub [ TargetLibsupc++ ]
 	: Dock.rdef
+	;
+
+Application DockPreferences :
+	DockPreferencesApp.cpp
+	DockSettingsWindow.cpp
+	DockSettings.cpp
+	: be localestub [ TargetLibsupc++ ]
+	: DockPreferences.rdef
 	;
 
 DoCatalogs Dock :
@@ -31,4 +41,10 @@ DoCatalogs Dock :
 	DockItem.cpp
 	DockSettingsWindow.cpp
 	DockView.cpp
+	;
+
+DoCatalogs DockPreferences :
+	x-vnd.Renku-DockPreferences
+	:
+	DockSettingsWindow.cpp
 	;

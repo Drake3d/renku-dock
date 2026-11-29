@@ -44,6 +44,13 @@ DockWindow::ShowSettings()
 
 
 void
+DockWindow::ForwardToView(BMessage* message)
+{
+	PostMessage(message, fView);
+}
+
+
+void
 DockWindow::ScreenChanged(BRect frame, color_space mode)
 {
 	fView->ScreenChanged();

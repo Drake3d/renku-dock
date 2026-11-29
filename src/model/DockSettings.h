@@ -12,6 +12,10 @@
 #include <vector>
 
 
+extern const char* kDockSignature;
+extern const char* kDockPreferencesSignature;
+
+
 enum dock_position {
 	DOCK_POSITION_BOTTOM = 0,
 	DOCK_POSITION_LEFT,
@@ -39,16 +43,23 @@ public:
 			void				UnarchiveAppearance(const BMessage& message);
 			void				SetAppearanceDefaults();
 
+			bool				Magnifies() const
+									{ return magnification > 0; }
+			int32				MagnifiedSize() const;
+				// how big the icon under the pointer grows
+
 			int32				iconSize;
-			int32				magnifiedSize;
-			bool				magnify;
+			int32				magnification;
+				// 0 (none) to 100 (kMaxMagnifiedSize)
 			bool				autoHide;
 			int32				position;
 			std::vector<PinnedApp> pinned;
 
 	static	const int32			kMinIconSize = 24;
 	static	const int32			kMaxIconSize = 96;
-	static	const int32			kMaxMagnifiedSize = 128;
+	static	const int32			kMaxMagnifiedSize = 192;
+	static	const int32			kMaxMagnification = 100;
+	static	const int32			kDefaultMagnification = 30;
 
 private:
 			void				_SetDefaults();

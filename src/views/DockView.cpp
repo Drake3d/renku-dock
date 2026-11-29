@@ -45,7 +45,6 @@
 #define B_TRANSLATION_CONTEXT "Dock"
 
 
-extern const char* kDockSignature;
 
 static const char* kTrackerSignature = "application/x-vnd.Be-TRAK";
 static const char* kDeskbarSignature = "application/x-vnd.Be-TSKB";
@@ -272,6 +271,7 @@ DockView::DockView()
 	fMouse(-1000, -1000),
 	fHovering(false),
 	fMagnify(0.0f),
+	fLastMagnification(DockSettings::kDefaultMagnification),
 	fHidden(false),
 	fHideProgress(0.0f),
 	fSmoothUntil(0),
@@ -508,11 +508,20 @@ DockView::MessageReceived(BMessage* message)
 
 		case kMsgToggleMagnify:
 		{
+			// Off remembers the level, so on brings it back.
 			DockSettings settings = fSettings;
-			settings.magnify = !settings.magnify;
+			if (settings.Magnifies()) {
+				fLastMagnification = settings.magnification;
+				settings.magnification = 0;
+			} else
+				settings.magnification = fLastMagnification;
 			_ApplySettings(settings);
 			break;
 		}
+
+		case kMsgWatchSettings:
+			message->FindMessenger("target", &fSettingsWindow);
+			break;
 
 		case kMsgToggleAutoHide:
 		{
@@ -1186,7 +1195,7 @@ DockView::_ShowContextMenu(DockItem* item, BPoint where)
 	} else {
 		BMenuItem* magnify = new BMenuItem(B_TRANSLATE("Magnification"),
 			new BMessage(kMsgToggleMagnify));
-		magnify->SetMarked(fSettings.magnify);
+		magnify->SetMarked(fSettings.Magnifies());
 		menu->AddItem(magnify);
 
 		BMenuItem* autoHide = new BMenuItem(
@@ -1489,8 +1498,7 @@ DockView::_ShelfHeight() const
 float
 DockView::_Headroom() const
 {
-	float magnify = fSettings.magnify
-		? fSettings.magnifiedSize - fSettings.iconSize : 0;
+	float magnify = fSettings.MagnifiedSize() - fSettings.iconSize;
 	float bounce = fSettings.iconSize * 0.5f;
 	return ceilf(std::max(std::max(magnify, bounce),
 		kDragRemoveDistance - fSettings.iconSize / 2.0f))
@@ -1598,8 +1606,7 @@ DockView::_IconFarDepth(const DockItem* item) const
 float
 DockView::_SideRoom() const
 {
-	float magnify = fSettings.magnify
-		? fSettings.magnifiedSize - fSettings.iconSize : 0;
+	float magnify = fSettings.MagnifiedSize() - fSettings.iconSize;
 	return ceilf(magnify * kMagnifyRange) + 60;
 }
 
@@ -1657,7 +1664,7 @@ DockView::_Layout()
 
 	BRect frame = Window()->Frame();
 	float base = fSettings.iconSize;
-	float magnified = fSettings.magnify ? fSettings.magnifiedSize : base;
+	float magnified = fSettings.MagnifiedSize();
 	float slot = base + kSpacing;
 	float range = slot * kMagnifyRange;
 
@@ -1959,7 +1966,7 @@ DockView::_Animate()
 	bool active = false;
 
 	// magnification eases in and out
-	float target = fHovering && fSettings.magnify && !fMenuOpen ? 1 : 0;
+	float target = fHovering && fSettings.Magnifies() && !fMenuOpen ? 1 : 0;
 	if (fMagnify != target) {
 		fMagnify += (target - fMagnify) * std::min(1.0f, dt * 14);
 		if (fabs(fMagnify - target) < 0.004f)
@@ -2163,7 +2170,7 @@ DockView::_Render(BView* view)
 				view->EndLayer();
 		}
 	} else if (fLabelItem != NULL
-		&& (fMagnify > 0.3f || !fSettings.magnify)) {
+		&& (fMagnify > 0.3f || !fSettings.Magnifies())) {
 		_DrawLabel(view, fLabelItem);
 	}
 
@@ -2369,15 +2376,13 @@ void
 DockView::_ApplySettings(const DockSettings& settings)
 {
 	bool geometry = settings.iconSize != fSettings.iconSize
-		|| settings.magnifiedSize != fSettings.magnifiedSize
-		|| settings.magnify != fSettings.magnify
+		|| settings.magnification != fSettings.magnification
 		|| settings.position != fSettings.position;
 	bool moved = settings.position != fSettings.position;
 	bool autoHide = settings.autoHide != fSettings.autoHide;
 
 	fSettings.iconSize = settings.iconSize;
-	fSettings.magnifiedSize = settings.magnifiedSize;
-	fSettings.magnify = settings.magnify;
+	fSettings.magnification = settings.magnification;
 	fSettings.autoHide = settings.autoHide;
 	fSettings.position = settings.position;
 	fSettings.Save();
@@ -2418,6 +2423,11 @@ DockView::_ShowSettings()
 		fSettingsWindow.SendMessage(kMsgShowSettings);
 		return;
 	}
+
+	// The Dock preference panel, when it's installed
+	status_t status = be_roster->Launch(kDockPreferencesSignature);
+	if (status == B_OK || status == B_ALREADY_RUNNING)
+		return;
 
 	DockSettingsWindow* window = new DockSettingsWindow(BMessenger(this),
 		fSettings);
