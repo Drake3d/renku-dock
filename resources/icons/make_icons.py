@@ -31,26 +31,74 @@ PAPER = "#EFE9DD"
 OUTLINE = rgb("#0E151F")
 
 
-def shelf(icon):
-	# shadow on the ground, falling to the lower right
-	icon.fill(Gradient.linear((34, 54), (36, 63), [
-			(0, rgb("#000000", 120)), (1, rgb("#000000", 0))]),
-		polygon((6, 55), (60, 53), (64, 60), (12, 64)))
+# A three-quarter view, as in the other RenkuOS icons: the dock's length
+# runs across, its depth recedes up and to the right, so front faces keep
+# their true shape.
+DEPTH_X = 0.6
+DEPTH_Y = 0.45
+GROUND = 60.0
+	# where the front bottom edge of the shelf sits
 
-	# the shelf seen a little from above: a frosted top and a navy front
-	top = polygon((7, 43), (57, 43), (63, 49), (1, 49))
-	front = rounded_rect(1, 48, 63, 58, 3)
-	icon.fill(Gradient.linear((32, 58), (32, 48), [
-			(0, rgb("#0B121B")), (0.5, rgb(NAVY)), (1, rgb("#40618C"))]),
+SHELF_LEFT, SHELF_RIGHT = 1.0, 50.0
+SHELF_DEPTH = 14.0
+SHELF_HEIGHT = 7.0
+
+SMALL = 0.6
+	# below this scale (16 and 32 pixels) outlines get thicker and the
+	# finer details go
+
+
+def P(x, depth, z):
+	"""A point on the dock in screen coordinates."""
+	return (x + depth * DEPTH_X, GROUND - z - depth * DEPTH_Y)
+
+
+def outline(icon, path):
+	icon.stroke(Solid(OUTLINE), 1, path, min_scale=SMALL)
+	icon.stroke(Solid(OUTLINE), 2, path, max_scale=SMALL)
+
+
+def shelf(icon):
+	l, r, d, h = SHELF_LEFT, SHELF_RIGHT, SHELF_DEPTH, SHELF_HEIGHT
+
+	# cast shadow, falling to the right on the ground
+	icon.fill(Gradient.linear(P(r, 0, 0), (64, 64), [
+			(0, rgb("#000000", 130)), (1, rgb("#000000", 0))]),
+		polygon(P(l + 3, 0, 0), P(r, 0, 0), P(r, d, 0), (64, 55), (64, 63),
+			(8, 63)), min_scale=SMALL)
+
+	front = polygon(P(l, 0, 0), P(r, 0, 0), P(r, 0, h), P(l, 0, h))
+	side = polygon(P(r, 0, 0), P(r, d, 0), P(r, d, h), P(r, 0, h))
+	top = polygon(P(l, 0, h), P(r, 0, h), P(r, d, h), P(l, d, h))
+
+	icon.fill(Gradient.linear(P(0, 0, 0), P(0, 0, h), [
+			(0, rgb("#101A26")), (0.6, rgb(NAVY)), (1, rgb("#3D587C"))]),
 		front)
-	icon.fill(Gradient.linear((16, 42), (44, 52), [
-			(0, rgb("#FFFFFF")), (0.6, rgb(PAPER)), (1, rgb("#BFC6D0"))]),
+	icon.fill(Gradient.linear(P(r, 0, h), P(r, d, 0), [
+			(0, rgb("#22324A")), (1, rgb("#0B121B"))]), side)
+	icon.fill(Gradient.linear(P(l, d, h), P(r, 0, h), [
+			(0, rgb("#FFFFFF")), (0.55, rgb(PAPER)), (1, rgb("#BAC2CE"))]),
 		top)
-	icon.stroke(Solid(OUTLINE), 1, front)
-	icon.stroke(Solid(OUTLINE), 1, top)
-	# a highlight along the front edge of the top
-	icon.stroke(Solid(rgb("#FFFFFF", 160)), 1,
-		polygon((4, 49.5), (60, 49.5)), round_joins=False, min_scale=0.75)
+	outline(icon, front)
+	outline(icon, side)
+	outline(icon, top)
+	# light catching the front edge of the top
+	icon.stroke(Solid(rgb("#FFFFFF", 170)), 1,
+		polygon(P(l + 1.5, 0, h - 1), P(r - 1, 0, h - 1)), round_joins=False,
+		min_scale=SMALL)
+
+
+def indicator(icon, x):
+	"""The running indicator on the shelf's front, under an icon."""
+	icon.fill(Solid(rgb(PAPER)),
+		ellipse(P(x, 0, SHELF_HEIGHT / 2), 1.8), min_scale=SMALL)
+
+
+def contact_shadow(icon, x, depth, rx):
+	center = P(x + 1, depth, SHELF_HEIGHT)
+	icon.fill(Gradient.radial(center, rx, [(0, rgb("#000000", 100)),
+			(1, rgb("#000000", 0))], squash=0.35),
+		ellipse(center, rx, rx * 0.35), min_scale=SMALL)
 
 
 def sphere(icon, center, radius, light, mid, dark):
@@ -59,67 +107,73 @@ def sphere(icon, center, radius, light, mid, dark):
 			radius * 1.5, [(0, rgb(light)), (0.45, rgb(mid)),
 			(1, rgb(dark))]),
 		ellipse(center, radius))
-	icon.stroke(Solid(OUTLINE), 1, ellipse(center, radius))
-	# glossy highlight, dropped at small sizes
+	outline(icon, ellipse(center, radius))
+	# glossy highlight
 	icon.fill(Gradient.linear((x, y - radius * 0.9), (x, y - radius * 0.1), [
-			(0, rgb("#FFFFFF", 200)), (1, rgb("#FFFFFF", 0))]),
+			(0, rgb("#FFFFFF", 210)), (1, rgb("#FFFFFF", 0))]),
 		ellipse((x - radius * 0.15, y - radius * 0.5), radius * 0.6,
-			radius * 0.38), min_scale=0.5)
-
-
-def contact_shadow(icon, center, rx):
-	icon.fill(Gradient.radial(center, rx, [(0, rgb("#000000", 90)),
-			(1, rgb("#000000", 0))], squash=0.3),
-		ellipse(center, rx, rx * 0.3))
+			radius * 0.38), min_scale=SMALL)
 
 
 def dots_on_shelf():
-	"""A: the logo's dots as spheres on the shelf"""
+	"""Rising dots: the logo's dots as spheres on the shelf"""
 	icon = Icon()
 	shelf(icon)
+	depth = SHELF_DEPTH / 2
 	# rising like the logo, and crowding like magnified icons
-	dots = [((8, 39.5), 6.5, "#6A82A8", NAVY, "#0B121B"),
-		((22.5, 36), 10, "#6A82A8", NAVY, "#0B121B"),
-		((46, 31), 15, "#FFC59E", ORANGE, "#9E3300")]
-	for (x, y), r, *_ in dots:
-		contact_shadow(icon, (x + 1.5, 46.5), r * 0.95)
-	for center, r, light, mid, dark in dots:
-		sphere(icon, center, r, light, mid, dark)
-	# the running indicator under the largest
-	icon.fill(Solid(rgb(PAPER)), ellipse((46, 53), 1.8), min_scale=0.75)
+	dots = [(3, 6.5, "#6A82A8", NAVY, "#0B121B"),
+		(18.5, 10.5, "#6A82A8", NAVY, "#0B121B"),
+		(40, 15.5, "#FFC59E", ORANGE, "#9E3300")]
+	for x, r, *_ in dots:
+		contact_shadow(icon, x, depth, r * 0.95)
+	for x, r, light, mid, dark in dots:
+		sphere(icon, P(x, depth, SHELF_HEIGHT + r), r, light, mid, dark)
+	indicator(icon, 40)
 	return icon
 
 
-def tile(icon, left, bottom, size, light, dark, mark):
-	top = bottom - size
-	right = left + size
+def tile(icon, left, size, light, dark, mark):
+	depth = SHELF_DEPTH * 0.4
+	thickness = 3.0
+	x0, y1 = P(left, depth, SHELF_HEIGHT)
+	x1, y0 = x0 + size, y1 - size
 	radius = size * 0.24
-	body = rounded_rect(left, top, right, bottom, radius)
-	icon.fill(Gradient.linear((left, top), (right, bottom), [
+	dx, dy = thickness * DEPTH_X, -thickness * DEPTH_Y
+
+	# the tile's thickness, seen to the upper right; too fine to show at
+	# small sizes
+	back = rounded_rect(x0 + dx, y0 + dy, x1 + dx, y1 + dy, radius)
+	icon.fill(Solid(rgb(dark)), back, min_scale=SMALL)
+	icon.stroke(Solid(OUTLINE), 1, back, min_scale=SMALL)
+
+	body = rounded_rect(x0, y0, x1, y1, radius)
+	icon.fill(Gradient.linear((x0, y0), (x1, y1), [
 			(0, rgb(light)), (1, rgb(dark))]), body)
-	icon.stroke(Solid(OUTLINE), 1, body)
+	outline(icon, body)
 	# a glossy top half
-	icon.fill(Gradient.linear((left, top), (left, top + size * 0.5), [
-			(0, rgb("#FFFFFF", 150)), (1, rgb("#FFFFFF", 0))]),
-		rounded_rect(left + 1.5, top + 1.5, right - 1.5, top + size * 0.5,
-			radius * 0.8), min_scale=0.5)
-	# a mark in the middle: one of the logo's dots
-	cx, cy, r = left + size / 2, top + size / 2, size * 0.2
-	icon.fill(Solid(rgb(mark)), ellipse((cx, cy), r))
+	icon.fill(Gradient.linear((x0, y0), (x0, y0 + size * 0.5), [
+			(0, rgb("#FFFFFF", 160)), (1, rgb("#FFFFFF", 0))]),
+		rounded_rect(x0 + 1.5, y0 + 1.5, x1 - 1.5, y0 + size * 0.5,
+			radius * 0.8), min_scale=SMALL)
+	# a mark in the middle: one of the logo's dots, at small sizes only on
+	# the big tiles, where it still reads as a dot
+	icon.fill(Solid(rgb(mark)),
+		ellipse((x0 + size / 2, y0 + size / 2), size * 0.2),
+		min_scale=SMALL if size < 20 else None)
 
 
 def tiles_on_shelf():
-	"""B: three app tiles growing as if magnified"""
+	"""App tiles: three application tiles growing as if magnified"""
 	icon = Icon()
 	shelf(icon)
-	tiles = [(2, 46, 12, "#55709A", NAVY, PAPER),
-		(15, 46, 19, "#55709A", NAVY, PAPER),
-		(35, 46, 28, "#FF9F63", "#C94300", PAPER)]
-	for left, bottom, size, *_ in tiles:
-		contact_shadow(icon, (left + size / 2 + 1.5, 46.5), size * 0.55)
-	for left, bottom, size, light, dark, mark in tiles:
-		tile(icon, left, bottom, size, light, dark, mark)
-	icon.fill(Solid(rgb(PAPER)), ellipse((49, 53), 1.8), min_scale=0.75)
+	tiles = [(0.5, 12, "#55709A", NAVY, PAPER),
+		(13.5, 18, "#55709A", NAVY, PAPER),
+		(32.5, 24, "#FF9F63", "#C94300", PAPER)]
+	for left, size, *_ in tiles:
+		contact_shadow(icon, left + size / 2, SHELF_DEPTH * 0.4, size * 0.55)
+	for left, size, light, dark, mark in tiles:
+		tile(icon, left, size, light, dark, mark)
+	indicator(icon, 32.5 + 12)
 	return icon
 
 

@@ -65,7 +65,8 @@ works whether or not the dock is running. Settings are saved in
 
 ![The two Dock icons](img/icons.png)
 
-Both icons are in the RenkuOS colors and stand on a frosted dock shelf:
+Both icons are in the RenkuOS colors and stand on a frosted dock shelf, seen
+in the three-quarter view of the other RenkuOS icons:
 *Rising dots* puts the three dots of the RenkuOS logo on it, *App tiles*
 three application tiles; their rising sizes read as magnification. They're
 drawn in code by `resources/icons/make_icons.py` (with the small HVIF writer
