@@ -48,9 +48,10 @@ Tracker. It sets:
 
 ![A minimized window's tile](img/screenshot-minimized-window.png)
 
-macOS's *Minimized window animation* and *Window title bar double-click
-action* aren't here: on RenkuOS both belong to the window server (app_server),
-which has no minimize animation and always minimizes on a double-click.
+*Minimized window animation* and *Window title bar double-click action* are
+on the panel but grayed out, as future enhancements: on RenkuOS both belong to
+the window server (app_server), which has no minimize animation yet and
+always minimizes on a title bar double-click.
 
 ![Magnification at Max](img/screenshot-magnification.png)
 

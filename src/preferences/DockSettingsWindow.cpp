@@ -148,6 +148,26 @@ DockSettingsWindow::_Init()
 		.Add(fMagnifySlider)
 		.View());
 
+	// Future enhancements, shown but not yet available: on RenkuOS both are
+	// up to the window server, which has no minimize animation and always
+	// minimizes on a title bar double-click.
+	BMenuField* animationField = _FutureMenuField("minimize animation",
+		B_TRANSLATE("Genie effect"), B_TRANSLATE("Scale effect"), NULL);
+	BMenuField* doubleClickField = _FutureMenuField("double-click action",
+		B_TRANSLATE("Minimize"), B_TRANSLATE("Zoom"),
+		B_TRANSLATE("Do nothing"));
+	BStringView* animationLabel = new BStringView("animation label",
+		B_TRANSLATE("Minimized window animation"));
+	BStringView* doubleClickLabel = new BStringView("double-click label",
+		B_TRANSLATE("Window title bar double-click action"));
+	animationLabel->SetHighUIColor(B_PANEL_TEXT_COLOR, B_DISABLED_MARK_TINT);
+	doubleClickLabel->SetHighUIColor(B_PANEL_TEXT_COLOR,
+		B_DISABLED_MARK_TINT);
+	const char* future = B_TRANSLATE("Coming in a future version: this "
+		"needs support in the window server.");
+	animationLabel->SetToolTip(future);
+	doubleClickLabel->SetToolTip(future);
+
 	BBox* placeBox = new BBox("placement");
 	placeBox->AddChild(BLayoutBuilder::Group<>(B_VERTICAL)
 		.SetInsets(B_USE_DEFAULT_SPACING)
@@ -156,6 +176,18 @@ DockSettingsWindow::_Init()
 				B_TRANSLATE("Dock position on screen")))
 			.AddGlue()
 			.Add(fPositionField)
+		.End()
+		.Add(new BSeparatorView(B_HORIZONTAL))
+		.AddGroup(B_HORIZONTAL)
+			.Add(animationLabel)
+			.AddGlue()
+			.Add(animationField)
+		.End()
+		.Add(new BSeparatorView(B_HORIZONTAL))
+		.AddGroup(B_HORIZONTAL)
+			.Add(doubleClickLabel)
+			.AddGlue()
+			.Add(doubleClickField)
 		.End()
 		.Add(new BSeparatorView(B_HORIZONTAL))
 		.Add(fMinimizeIntoAppBox)
@@ -300,4 +332,23 @@ DockSettingsWindow::_SendSettings()
 	settings.Load();
 	settings.UnarchiveAppearance(message);
 	settings.Save();
+}
+
+
+BMenuField*
+DockSettingsWindow::_FutureMenuField(const char* name, const char* first,
+	const char* second, const char* third)
+{
+	BPopUpMenu* menu = new BPopUpMenu(name);
+	menu->AddItem(new BMenuItem(first, NULL));
+	menu->AddItem(new BMenuItem(second, NULL));
+	if (third != NULL)
+		menu->AddItem(new BMenuItem(third, NULL));
+	menu->ItemAt(0)->SetMarked(true);
+
+	BMenuField* field = new BMenuField(name, NULL, menu);
+	field->SetEnabled(false);
+	field->SetToolTip(B_TRANSLATE("Coming in a future version: this needs "
+		"support in the window server."));
+	return field;
 }

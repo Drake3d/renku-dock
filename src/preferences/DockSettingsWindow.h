@@ -45,6 +45,11 @@ public:
 
 private:
 			void				_Init();
+			BMenuField*			_FutureMenuField(const char* name,
+									const char* first, const char* second,
+									const char* third);
+									// a disabled choice, for options that
+									// aren't available yet
 			void				_UpdateControls();
 			void				_SendSettings();
 
