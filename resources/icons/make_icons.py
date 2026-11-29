@@ -28,6 +28,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 NAVY = "#1D2A3A"
 ORANGE = "#FC5B01"
 PAPER = "#EFE9DD"
+GREEN = "#34C759"
+	# the running indicator, as in the dock
 OUTLINE = rgb("#0E151F")
 
 
@@ -89,9 +91,13 @@ def shelf(icon):
 
 
 def indicator(icon, x):
-	"""The running indicator on the shelf's front, under an icon."""
-	icon.fill(Solid(rgb(PAPER)),
-		ellipse(P(x, 0, SHELF_HEIGHT / 2), 1.8), min_scale=SMALL)
+	"""The running indicator on the shelf's front, under an icon: green,
+	as in the dock."""
+	center = P(x, 0, SHELF_HEIGHT / 2)
+	icon.fill(Solid(rgb("#146E2D")), ellipse(center, 2.3), min_scale=SMALL)
+	icon.fill(Gradient.radial((center[0] - 0.5, center[1] - 0.6), 2.2, [
+			(0, rgb("#8EF0A6")), (0.5, rgb(GREEN)), (1, rgb("#249A43"))]),
+		ellipse(center, 1.7), min_scale=SMALL)
 
 
 def contact_shadow(icon, x, depth, rx):
