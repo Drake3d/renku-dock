@@ -89,9 +89,9 @@ reinstall. A read-only copy, from a package, keeps the default icon.
 
 ### From a package
 
-Download the `.hpkg` from the
-[latest release](https://github.com/Drake3d/renku-dock/releases/latest) and
-install it in Terminal:
+Download the `.hpkg` from the newest release on the
+[Releases page](https://github.com/Drake3d/renku-dock/releases) and install it
+in Terminal:
 
     pkgman install renku_dock-*.hpkg
 
