@@ -21,6 +21,9 @@
 #include <Slider.h>
 #include <StringView.h>
 
+#include "DockIcons.h"
+#include "IconChoiceView.h"
+
 
 #undef B_TRANSLATION_CONTEXT
 #define B_TRANSLATION_CONTEXT "DockSettingsWindow"
@@ -35,6 +38,7 @@ enum {
 	kMsgAnimateLaunch	= 'dsAl',
 	kMsgShowIndicators	= 'dsSi',
 	kMsgShowRecents		= 'dsSr',
+	kMsgAppIcon			= 'dsIc',
 	kMsgDefaults		= 'dsDf'
 };
 
@@ -130,6 +134,14 @@ DockSettingsWindow::_Init()
 		B_TRANSLATE("Show recent applications in Dock"),
 		new BMessage(kMsgShowRecents));
 
+	fIconChoice = new IconChoiceView("app icon", new BMessage(kMsgAppIcon));
+	for (int32 i = 0; i < DOCK_ICON_COUNT; i++) {
+		const void* data = NULL;
+		size_t size = 0;
+		dock_icon_data(i, &data, &size);
+		fIconChoice->AddChoice(dock_icon_name(i), data, size);
+	}
+
 	fDefaultsButton = new BButton("defaults", B_TRANSLATE("Defaults"),
 		new BMessage(kMsgDefaults));
 
@@ -205,11 +217,23 @@ DockSettingsWindow::_Init()
 		.Add(fShowRecentsBox)
 		.View());
 
+	BBox* iconBox = new BBox("icon");
+	iconBox->AddChild(BLayoutBuilder::Group<>(B_HORIZONTAL)
+		.SetInsets(B_USE_DEFAULT_SPACING)
+		.AddGroup(B_VERTICAL)
+			.Add(new BStringView("icon label", B_TRANSLATE("Dock icon")))
+			.AddGlue()
+		.End()
+		.AddGlue()
+		.Add(fIconChoice)
+		.View());
+
 	BLayoutBuilder::Group<>(this, B_VERTICAL)
 		.SetInsets(B_USE_WINDOW_SPACING)
 		.Add(sizeBox)
 		.Add(placeBox)
 		.Add(behaviorBox)
+		.Add(iconBox)
 		.AddGroup(B_HORIZONTAL)
 			.Add(fDefaultsButton)
 			.AddGlue()
@@ -268,11 +292,22 @@ DockSettingsWindow::MessageReceived(BMessage* message)
 			_SendSettings();
 			break;
 
+		case kMsgAppIcon:
+			fSettings.appIcon = fIconChoice->Value();
+			apply_dock_icon(fSettings.appIcon);
+			_SendSettings();
+			break;
+
 		case kMsgDefaults:
+		{
+			int32 icon = fSettings.appIcon;
 			fSettings.SetAppearanceDefaults();
+			if (fSettings.appIcon != icon)
+				apply_dock_icon(fSettings.appIcon);
 			_UpdateControls();
 			_SendSettings();
 			break;
+		}
 
 		case kMsgSettingsUpdated:
 			// The dock changed something itself, from its menu.
@@ -310,6 +345,7 @@ DockSettingsWindow::_UpdateControls()
 		fSettings.animateLaunch ? B_CONTROL_ON : B_CONTROL_OFF);
 	fShowIndicatorsBox->SetValue(
 		fSettings.showIndicators ? B_CONTROL_ON : B_CONTROL_OFF);
+	fIconChoice->SetValue(fSettings.appIcon);
 	fShowRecentsBox->SetValue(
 		fSettings.showRecents ? B_CONTROL_ON : B_CONTROL_OFF);
 }

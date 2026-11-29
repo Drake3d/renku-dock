@@ -20,6 +20,8 @@ Application Dock :
 	DockApp.cpp
 	DockWindow.cpp
 	DockSettingsWindow.cpp
+	IconChoiceView.cpp
+	DockIcons.cpp
 	DockItem.cpp
 	DockSettings.cpp
 	DockView.cpp
@@ -30,6 +32,8 @@ Application Dock :
 Application DockPreferences :
 	DockPreferencesApp.cpp
 	DockSettingsWindow.cpp
+	IconChoiceView.cpp
+	DockIcons.cpp
 	DockSettings.cpp
 	: be localestub [ TargetLibsupc++ ]
 	: DockPreferences.rdef
@@ -38,6 +42,7 @@ Application DockPreferences :
 DoCatalogs Dock :
 	x-vnd.Renku-Dock
 	:
+	DockIcons.cpp
 	DockItem.cpp
 	DockSettingsWindow.cpp
 	DockView.cpp
@@ -46,5 +51,6 @@ DoCatalogs Dock :
 DoCatalogs DockPreferences :
 	x-vnd.Renku-DockPreferences
 	:
+	DockIcons.cpp
 	DockSettingsWindow.cpp
 	;

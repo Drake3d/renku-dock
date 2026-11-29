@@ -140,6 +140,7 @@ DockSettings::ArchiveAppearance(BMessage& message) const
 	message.RemoveName("animate launch");
 	message.RemoveName("show indicators");
 	message.RemoveName("show recents");
+	message.RemoveName("app icon");
 	message.AddInt32("icon size", iconSize);
 	message.AddInt32("magnification", magnification);
 	message.AddBool("auto hide", autoHide);
@@ -148,6 +149,7 @@ DockSettings::ArchiveAppearance(BMessage& message) const
 	message.AddBool("animate launch", animateLaunch);
 	message.AddBool("show indicators", showIndicators);
 	message.AddBool("show recents", showRecents);
+	message.AddInt32("app icon", appIcon);
 }
 
 
@@ -173,6 +175,7 @@ DockSettings::UnarchiveAppearance(const BMessage& message)
 	animateLaunch = message.GetBool("animate launch", animateLaunch);
 	showIndicators = message.GetBool("show indicators", showIndicators);
 	showRecents = message.GetBool("show recents", showRecents);
+	appIcon = message.GetInt32("app icon", appIcon);
 	_Sanitize();
 }
 
@@ -188,6 +191,7 @@ DockSettings::SetAppearanceDefaults()
 	animateLaunch = true;
 	showIndicators = true;
 	showRecents = false;
+	appIcon = 0;
 }
 
 
@@ -218,4 +222,6 @@ DockSettings::_Sanitize()
 		magnification = kMaxMagnification;
 	if (position < DOCK_POSITION_BOTTOM || position > DOCK_POSITION_TOP)
 		position = DOCK_POSITION_BOTTOM;
+	if (appIcon < 0 || appIcon > 1)
+		appIcon = 0;
 }

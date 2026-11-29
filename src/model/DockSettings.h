@@ -61,6 +61,8 @@ public:
 				// dots under running applications
 			bool				showRecents;
 				// a section with recently used applications
+			int32				appIcon;
+				// a dock_icon, from DockIcons.h
 			std::vector<PinnedApp> pinned;
 
 	static	const int32			kMinIconSize = 24;

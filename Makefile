@@ -11,6 +11,8 @@ SRCS = \
 	src/DockApp.cpp \
 	src/DockWindow.cpp \
 	src/preferences/DockSettingsWindow.cpp \
+	src/preferences/IconChoiceView.cpp \
+	src/model/DockIcons.cpp \
 	src/model/DockItem.cpp \
 	src/model/DockSettings.cpp \
 	src/views/DockView.cpp

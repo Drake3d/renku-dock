@@ -16,6 +16,7 @@ class BButton;
 class BCheckBox;
 class BMenuField;
 class BSlider;
+class IconChoiceView;
 
 
 enum {
@@ -65,6 +66,7 @@ private:
 			BCheckBox*			fAnimateLaunchBox;
 			BCheckBox*			fShowIndicatorsBox;
 			BCheckBox*			fShowRecentsBox;
+			IconChoiceView*		fIconChoice;
 			BButton*			fDefaultsButton;
 };
 

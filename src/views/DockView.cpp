@@ -37,6 +37,7 @@
 
 #include <WindowInfo.h>
 
+#include "DockIcons.h"
 #include "DockItem.h"
 #include "DockSettingsWindow.h"
 
@@ -321,6 +322,9 @@ DockView::AttachedToWindow()
 	fItems.push_back(fRecentSeparator);
 	fItems.push_back(fTrashSeparator);
 	fItems.push_back(fTrash);
+
+	// The icon the user picked, in case Dock was reinstalled since
+	apply_dock_icon(fSettings.appIcon);
 
 	_LoadPinnedItems();
 	_AddRunningApps();
@@ -2462,6 +2466,7 @@ DockView::_ApplySettings(const DockSettings& settings)
 	bool autoHide = settings.autoHide != fSettings.autoHide;
 	bool recents = settings.showRecents != fSettings.showRecents;
 	bool windows = settings.minimizeIntoApp != fSettings.minimizeIntoApp;
+	bool icon = settings.appIcon != fSettings.appIcon;
 
 	fSettings.iconSize = settings.iconSize;
 	fSettings.magnification = settings.magnification;
@@ -2471,8 +2476,19 @@ DockView::_ApplySettings(const DockSettings& settings)
 	fSettings.animateLaunch = settings.animateLaunch;
 	fSettings.showIndicators = settings.showIndicators;
 	fSettings.showRecents = settings.showRecents;
+	fSettings.appIcon = settings.appIcon;
 	fSettings.Save();
 
+	if (icon) {
+		// The preference panel has just set the new icon on both programs.
+		for (size_t i = 0; i < fItems.size(); i++) {
+			DockItem* item = fItems[i];
+			if (strcasecmp(item->Signature(), kDockSignature) == 0
+				|| strcasecmp(item->Signature(), kDockPreferencesSignature)
+					== 0)
+				item->ReloadIcon();
+		}
+	}
 	if (recents)
 		_UpdateRecents();
 	if (windows)

@@ -9,6 +9,8 @@ APP_MIME_SIG = application/x-vnd.Renku-DockPreferences
 SRCS = \
 	src/preferences/DockPreferencesApp.cpp \
 	src/preferences/DockSettingsWindow.cpp \
+	src/preferences/IconChoiceView.cpp \
+	src/model/DockIcons.cpp \
 	src/model/DockSettings.cpp
 RDEFS = resources/DockPreferences.rdef
 

@@ -45,6 +45,8 @@ Tracker. It sets:
 - **Show indicators for open applications**: the dots under running ones
 - **Show recent applications in Dock**: up to three recently used
   applications that aren't already in the dock, after their own separator
+- **Dock icon**: *Rising dots* or *App tiles*, the icon of Dock and its
+  preference panel
 
 ![A minimized window's tile](img/screenshot-minimized-window.png)
 
@@ -58,6 +60,28 @@ always minimizes on a title bar double-click.
 Changes apply straight away, and *Defaults* puts everything back. The panel
 works whether or not the dock is running. Settings are saved in
 `~/config/settings/Dock settings`.
+
+## Icons
+
+![The two Dock icons](img/icons.png)
+
+Both icons are in the RenkuOS colors and stand on a frosted dock shelf:
+*Rising dots* puts the three dots of the RenkuOS logo on it, *App tiles*
+three application tiles; their rising sizes read as magnification. They're
+drawn in code by `resources/icons/make_icons.py` (with the small HVIF writer
+`hvif.py`), which writes the `.hvif` files, openable in Icon-O-Matic, and
+the icon resources in the `.rdef` files:
+
+    python3 resources/icons/make_icons.py
+    python3 resources/icons/make_icons.py --preview /tmp/icons
+
+`--preview` renders PNGs with the RenkuOS tree's `hvif2png`
+(`jam -q '<build>hvif2png'` builds it).
+
+Choosing an icon in the preferences writes it into both programs, as their
+icon attribute and resource, so it survives RenkuOS re-reading a program's
+resources. Dock puts the chosen icon back when it starts, after a
+reinstall. A read-only copy, from a package, keeps the default icon.
 
 ## Installing
 
@@ -94,7 +118,6 @@ it to `src/apps/Jamfile`.
 ## Known limits
 
 - On the right or top, the dock can overlap Deskbar while it's magnified.
-- The preference panel uses the generic application icon for now.
 - The frosted background is captured when the dock grows or when you switch
   workspace, so a window moved behind the shelf shows through slightly stale
   until then.

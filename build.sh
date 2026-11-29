@@ -84,11 +84,12 @@ link()
 }
 
 link Dock resources/Dock.rdef \
-	DockApp DockWindow preferences/DockSettingsWindow model/DockItem \
+	DockApp DockWindow preferences/DockSettingsWindow \
+	preferences/IconChoiceView model/DockIcons model/DockItem \
 	model/DockSettings views/DockView
 
 link DockPreferences resources/DockPreferences.rdef \
 	preferences/DockPreferencesApp preferences/DockSettingsWindow \
-	model/DockSettings
+	preferences/IconChoiceView model/DockIcons model/DockSettings
 
 echo "Built $OUT/Dock and $OUT/DockPreferences"
