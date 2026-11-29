@@ -80,6 +80,8 @@ static const float kPaddingTop = 6.0f;
 static const float kPaddingBottom = 10.0f;
 static const float kSeparatorWidth = 14.0f;
 static const float kCornerRadius = 14.0f;
+static const rgb_color kRunningIndicatorColor = { 52, 199, 89, 255 };
+	// the dot under running applications
 static const float kStripHeight = 2.0f;
 static const float kLabelRoom = 40.0f;
 static const float kSideLabelRoom = 200.0f;
@@ -2349,10 +2351,16 @@ DockView::_DrawItem(BView* view, DockItem* item)
 	}
 
 	if (fSettings.showIndicators && item->IsApp() && item->IsRunning()) {
-		text.alpha = (uint8)(220 * item->visibility);
-		view->SetHighColor(text);
-		view->FillEllipse(_MapPoint(item->drawCenter,
-			fShelfNear + kPaddingBottom / 2), 2.2f, 2.2f);
+		// A green dot, with a darker rim so it stands out on light and dark
+		// shelves alike
+		uint8 alpha = (uint8)(255 * item->visibility);
+		BPoint dot = _MapPoint(item->drawCenter,
+			fShelfNear + kPaddingBottom / 2);
+		view->SetHighColor(20, 110, 45, (uint8)(alpha * 0.8f));
+		view->FillEllipse(dot, 3.0f, 3.0f);
+		view->SetHighColor(kRunningIndicatorColor.red,
+			kRunningIndicatorColor.green, kRunningIndicatorColor.blue, alpha);
+		view->FillEllipse(dot, 2.3f, 2.3f);
 	}
 }
 

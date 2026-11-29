@@ -42,7 +42,7 @@ Tracker. It sets:
   application's icon on a small window
 - **Automatically hide and show the Dock**
 - **Animate opening applications**: the bounce while an application starts
-- **Show indicators for open applications**: the dots under running ones
+- **Show indicators for open applications**: green dots under running ones
 - **Show recent applications in Dock**: up to three recently used
   applications that aren't already in the dock, after their own separator
 - **Dock icon**: *Rising dots* or *App tiles*, the icon of Dock and its
