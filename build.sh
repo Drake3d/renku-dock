@@ -108,7 +108,8 @@ echo "Built $OUT/Dock and $OUT/DockPreferences"
 
 # The package, laid out as it's installed: Dock in apps, its preference
 # panel as "Dock" in preferences and linked into Deskbar's Preferences
-# menu, and a launch job that starts Dock in each user session.
+# menu, a launch job that starts Dock in each user session, and a script
+# that tells the user about it once it's installed.
 read VERSION REVISION < packaging/VERSION
 STAGE="$OUT/package"
 rm -rf "$STAGE"
@@ -118,6 +119,8 @@ cp -p "$OUT/Dock" "$STAGE/apps/Dock"
 cp -p "$OUT/DockPreferences" "$STAGE/preferences/Dock"
 ln -s ../../../../preferences/Dock "$STAGE/data/deskbar/menu/Preferences/Dock"
 cp packaging/dock.launch "$STAGE/data/user_launch/dock"
+mkdir -p "$STAGE/boot/post-install"
+cp -p packaging/post-install.sh "$STAGE/boot/post-install/renku_dock.sh"
 sed -e "s/@VERSION@/$VERSION/g" -e "s/@REVISION@/$REVISION/g" \
 	packaging/renku_dock.PackageInfo > "$STAGE/.PackageInfo"
 

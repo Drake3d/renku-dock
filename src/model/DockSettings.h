@@ -14,6 +14,8 @@
 
 extern const char* kDockSignature;
 extern const char* kDockPreferencesSignature;
+extern const char* kNoLoginStartFileName;
+	// in the user settings folder; see packaging/dock.launch
 
 
 enum dock_position {
@@ -42,6 +44,12 @@ public:
 			void				ArchiveAppearance(BMessage& message) const;
 			void				UnarchiveAppearance(const BMessage& message);
 			void				SetAppearanceDefaults();
+
+			// Whether Dock starts at login. Kept outside the settings file,
+			// as a marker file that Dock's launch job checks for, so it
+			// works without Dock running.
+	static	bool				StartsAtLogin();
+	static	status_t			SetStartsAtLogin(bool start);
 
 			bool				Magnifies() const
 									{ return magnification > 0; }

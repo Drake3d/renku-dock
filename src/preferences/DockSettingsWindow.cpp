@@ -39,6 +39,7 @@ enum {
 	kMsgShowIndicators	= 'dsSi',
 	kMsgShowRecents		= 'dsSr',
 	kMsgAppIcon			= 'dsIc',
+	kMsgStartAtLogin	= 'dsLg',
 	kMsgDefaults		= 'dsDf'
 };
 
@@ -120,6 +121,9 @@ DockSettingsWindow::_Init()
 	fMinimizeIntoAppBox = new BCheckBox("minimize into app",
 		B_TRANSLATE("Minimize windows into application icon"),
 		new BMessage(kMsgMinimizeIntoApp));
+
+	fStartAtLoginBox = new BCheckBox("start at login",
+		B_TRANSLATE("Start Dock at login"), new BMessage(kMsgStartAtLogin));
 
 	fAutoHideBox = new BCheckBox("auto hide",
 		B_TRANSLATE("Automatically hide and show the Dock"),
@@ -208,6 +212,8 @@ DockSettingsWindow::_Init()
 	BBox* behaviorBox = new BBox("behavior");
 	behaviorBox->AddChild(BLayoutBuilder::Group<>(B_VERTICAL)
 		.SetInsets(B_USE_DEFAULT_SPACING)
+		.Add(fStartAtLoginBox)
+		.Add(new BSeparatorView(B_HORIZONTAL))
 		.Add(fAutoHideBox)
 		.Add(new BSeparatorView(B_HORIZONTAL))
 		.Add(fAnimateLaunchBox)
@@ -292,6 +298,15 @@ DockSettingsWindow::MessageReceived(BMessage* message)
 			_SendSettings();
 			break;
 
+		case kMsgStartAtLogin:
+			// Not one of the dock's settings: it's applied right here, so
+			// it works whether or not Dock is running.
+			DockSettings::SetStartsAtLogin(
+				fStartAtLoginBox->Value() == B_CONTROL_ON);
+			fStartAtLoginBox->SetValue(DockSettings::StartsAtLogin()
+				? B_CONTROL_ON : B_CONTROL_OFF);
+			break;
+
 		case kMsgAppIcon:
 			fSettings.appIcon = fIconChoice->Value();
 			apply_dock_icon(fSettings.appIcon);
@@ -304,6 +319,7 @@ DockSettingsWindow::MessageReceived(BMessage* message)
 			fSettings.SetAppearanceDefaults();
 			if (fSettings.appIcon != icon)
 				apply_dock_icon(fSettings.appIcon);
+			DockSettings::SetStartsAtLogin(true);
 			_UpdateControls();
 			_SendSettings();
 			break;
@@ -346,6 +362,8 @@ DockSettingsWindow::_UpdateControls()
 	fShowIndicatorsBox->SetValue(
 		fSettings.showIndicators ? B_CONTROL_ON : B_CONTROL_OFF);
 	fIconChoice->SetValue(fSettings.appIcon);
+	fStartAtLoginBox->SetValue(
+		DockSettings::StartsAtLogin() ? B_CONTROL_ON : B_CONTROL_OFF);
 	fShowRecentsBox->SetValue(
 		fSettings.showRecents ? B_CONTROL_ON : B_CONTROL_OFF);
 }

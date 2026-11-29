@@ -62,6 +62,7 @@ private:
 			BSlider*			fSizeSlider;
 			BSlider*			fMagnifySlider;
 			BCheckBox*			fMinimizeIntoAppBox;
+			BCheckBox*			fStartAtLoginBox;
 			BCheckBox*			fAutoHideBox;
 			BCheckBox*			fAnimateLaunchBox;
 			BCheckBox*			fShowIndicatorsBox;

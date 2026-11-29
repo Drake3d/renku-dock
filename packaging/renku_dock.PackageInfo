@@ -21,6 +21,9 @@ provides {
 	renku_dock = @VERSION@
 	app:Dock = @VERSION@
 }
+post-install-scripts {
+	"boot/post-install/renku_dock.sh"
+}
 requires {
 	haiku >= r1~beta5
 	lib:libgcc_s

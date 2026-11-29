@@ -6,6 +6,10 @@
 
 #include "DockSettings.h"
 
+#include <string.h>
+
+#include <Directory.h>
+#include <Entry.h>
 #include <File.h>
 #include <FindDirectory.h>
 #include <Path.h>
@@ -14,6 +18,8 @@
 const char* kDockSignature = "application/x-vnd.Renku-Dock";
 const char* kDockPreferencesSignature
 	= "application/x-vnd.Renku-DockPreferences";
+
+const char* kNoLoginStartFileName = "Dock - no start at login";
 
 static const char* kSettingsFileName = "Dock settings";
 
@@ -126,6 +132,51 @@ DockSettings::MagnifiedSize() const
 		return iconSize;
 	return iconSize + (kMaxMagnifiedSize - iconSize) * magnification
 		/ kMaxMagnification;
+}
+
+
+/*static*/ bool
+DockSettings::StartsAtLogin()
+{
+	BPath path;
+	if (find_directory(B_USER_SETTINGS_DIRECTORY, &path) != B_OK
+		|| path.Append(kNoLoginStartFileName) != B_OK)
+		return true;
+	return !BEntry(path.Path()).Exists();
+}
+
+
+/*static*/ status_t
+DockSettings::SetStartsAtLogin(bool start)
+{
+	BPath path;
+	status_t status = find_directory(B_USER_SETTINGS_DIRECTORY, &path, true);
+	if (status != B_OK)
+		return status;
+
+	BPath marker(path);
+	marker.Append(kNoLoginStartFileName);
+	if (start) {
+		status = BEntry(marker.Path()).Remove();
+		return status == B_ENTRY_NOT_FOUND ? B_OK : status;
+	}
+
+	BFile file(marker.Path(), B_WRITE_ONLY | B_CREATE_FILE);
+	status = file.InitCheck();
+	if (status != B_OK)
+		return status;
+	const char* text = "Dock doesn't start at login while this file exists.\n"
+		"Turn \"Start Dock at login\" on in Dock's preferences to remove "
+		"it.\n";
+	file.Write(text, strlen(text));
+
+	// Older installs started Dock with a link in the boot launch folder.
+	BPath link(path);
+	link.Append("boot/launch/Dock");
+	BEntry entry(link.Path());
+	if (entry.IsSymLink())
+		entry.Remove();
+	return B_OK;
 }
 
 

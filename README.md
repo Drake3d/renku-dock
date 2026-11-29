@@ -40,6 +40,7 @@ Tracker. It sets:
   window gets its own tile next to the Trash; click it to bring the window
   back. RenkuOS can't picture a hidden window, so the tile shows the
   application's icon on a small window
+- **Start Dock at login**, on unless you turn it off
 - **Automatically hide and show the Dock**
 - **Animate opening applications**: the bounce while an application starts
 - **Show indicators for open applications**: green dots under running ones
@@ -94,7 +95,9 @@ install it in Terminal:
 
     pkgman install renku_dock-*.hpkg
 
-Dock starts at your next login, or right away with `/system/apps/Dock &`.
+Once it's installed, a message offers to start Dock right away; after that it
+starts every time you log in, unless you turn off *Start Dock at login* in
+its preferences.
 Its preference panel is *Dock* under Preferences in the Deskbar menu. To
 remove it: `pkgman uninstall renku_dock`.
 
@@ -109,7 +112,8 @@ On RenkuOS, from this folder:
     ./install.sh
 
 This builds both programs. It puts Dock in `~/config/non-packaged/apps`, set
-to start at login, and the preference panel in
+to start at login (unless *Start Dock at login* is off), and the preference
+panel in
 `~/config/non-packaged/preferences`, linked into the Preferences menu. To
 install binaries built elsewhere instead, run
 `./install.sh path/to/Dock path/to/DockPreferences`.

@@ -1,7 +1,15 @@
-# Starts Dock in every user session. Installed as data/user_launch/dock
-# by the package.
+# Starts Dock in every user session, unless "Start Dock at login" is off in
+# its preferences, which leaves the file below. Installed as
+# data/user_launch/dock by the package.
+#
+# The job's name mustn't be Dock's signature: the launch daemon would then
+# hand a Dock started any other way (from Tracker, a Terminal) the job's
+# message port, and that Dock would never get its messages.
 
-job x-vnd.Renku-Dock {
+job renku-dock-at-login {
+	if {
+		not file_exists "~/config/settings/Dock - no start at login"
+	}
 	launch /system/apps/Dock
 	on initial_volumes_mounted
 }

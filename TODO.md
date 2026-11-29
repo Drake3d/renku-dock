@@ -5,7 +5,7 @@ issue is closed.
 
 ## Features
 
-- [ ] A **Start Dock at login** checkbox in the preferences
+- [x] A **Start Dock at login** checkbox in the preferences
   ([#1](https://github.com/Drake3d/renku-dock/issues/1))
 
 ## Waiting on RenkuOS
