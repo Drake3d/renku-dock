@@ -1,0 +1,34 @@
+# To do
+
+Each item has an issue on GitHub with the details; tick it off here when its
+issue is closed.
+
+## Features
+
+- [ ] A **Start Dock at login** checkbox in the preferences
+  ([#1](https://github.com/Drake3d/renku-dock/issues/1))
+
+## Waiting on RenkuOS
+
+These need a change in RenkuOS itself (the app_server) first.
+
+- [ ] Real transparency for the shelf, once windows can be translucent
+  ([#2](https://github.com/Drake3d/renku-dock/issues/2))
+- [ ] Minimized window animation: Genie effect, Scale effect
+  ([#3](https://github.com/Drake3d/renku-dock/issues/3))
+- [ ] Window title bar double-click action
+  ([#4](https://github.com/Drake3d/renku-dock/issues/4))
+- [ ] Keep maximized windows clear of the dock
+  ([#5](https://github.com/Drake3d/renku-dock/issues/5))
+
+## Bugs
+
+- [ ] The dock can overlap Deskbar on the right or top edge
+  ([#6](https://github.com/Drake3d/renku-dock/issues/6))
+
+## Testing
+
+- [ ] Dropping documents on icons and the Trash, and auto-hide
+  ([#7](https://github.com/Drake3d/renku-dock/issues/7))
+- [ ] The builds made on RenkuOS: the Makefiles, `install.sh`, the Jamfile
+  ([#8](https://github.com/Drake3d/renku-dock/issues/8))

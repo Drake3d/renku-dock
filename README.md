@@ -142,6 +142,9 @@ it to `src/apps/Jamfile`.
 
 ## Known limits
 
+Planned work and these limits are tracked in [TODO.md](TODO.md) and the
+[issues](https://github.com/Drake3d/renku-dock/issues).
+
 - On the right or top, the dock can overlap Deskbar while it's magnified.
 - The frosted background is captured when the dock grows or when you switch
   workspace, so a window moved behind the shelf shows through slightly stale
