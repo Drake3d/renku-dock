@@ -11,14 +11,28 @@
 #include <Bitmap.h>
 #include <Catalog.h>
 #include <FindDirectory.h>
+#include <IconUtils.h>
 #include <LocaleRoster.h>
 #include <Mime.h>
 #include <NodeInfo.h>
 #include <Path.h>
 
+#include "DockIcons.h"
+#include "DockSettings.h"
+
 
 #undef B_TRANSLATION_CONTEXT
 #define B_TRANSLATION_CONTEXT "DockItem"
+
+
+int32 DockItem::sOwnIcon = DOCK_ICON_RISING_DOTS;
+
+
+/*static*/ void
+DockItem::SetOwnIcon(int32 icon)
+{
+	sOwnIcon = icon;
+}
 
 
 DockItem::DockItem(dock_item_kind kind)
@@ -75,8 +89,8 @@ DockItem::DockItem(const entry_ref& ref, const char* signature)
 }
 
 
-DockItem::DockItem(const entry_ref& appRef, team_id team, int32 windowToken,
-	const char* title)
+DockItem::DockItem(const entry_ref& appRef, const char* signature,
+	team_id team, int32 windowToken, const char* title)
 	:
 	id(0),
 	recent(false),
@@ -90,6 +104,7 @@ DockItem::DockItem(const entry_ref& appRef, team_id team, int32 windowToken,
 	slotWidth(0.0f),
 	fKind(DOCK_ITEM_WINDOW),
 	fRef(appRef),
+	fSignature(signature),
 	fName(title),
 	fIcon(NULL),
 	fDarkIcon(NULL),
@@ -119,6 +134,20 @@ DockItem::ReloadIcon()
 		kIconRenderSize - 1), B_RGBA32);
 	if (icon->InitCheck() != B_OK) {
 		delete icon;
+		return;
+	}
+
+	const void* ownIcon;
+	size_t ownIconSize;
+	if ((fSignature.ICompare(kDockSignature) == 0
+			|| fSignature.ICompare(kDockPreferencesSignature) == 0)
+		&& dock_icon_data(sOwnIcon, &ownIcon, &ownIconSize) == B_OK
+		&& BIconUtils::GetVectorIcon((const uint8*)ownIcon, ownIconSize, icon)
+			== B_OK) {
+		delete fIcon;
+		fIcon = icon;
+		delete fDarkIcon;
+		fDarkIcon = NULL;
 		return;
 	}
 

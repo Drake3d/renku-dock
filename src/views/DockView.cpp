@@ -327,6 +327,7 @@ DockView::AttachedToWindow()
 
 	// The icon the user picked, in case Dock was reinstalled since
 	apply_dock_icon(fSettings.appIcon);
+	DockItem::SetOwnIcon(fSettings.appIcon);
 
 	_LoadPinnedItems();
 	_AddRunningApps();
@@ -2496,7 +2497,7 @@ DockView::_ApplySettings(const DockSettings& settings)
 	fSettings.Save();
 
 	if (icon) {
-		// The preference panel has just set the new icon on both programs.
+		DockItem::SetOwnIcon(fSettings.appIcon);
 		for (size_t i = 0; i < fItems.size(); i++) {
 			DockItem* item = fItems[i];
 			if (strcasecmp(item->Signature(), kDockSignature) == 0
@@ -2682,8 +2683,9 @@ DockView::_UpdateMinimizedWindows()
 						}
 					}
 					if (tile == NULL) {
-						tile = new DockItem(apps[a]->Ref(), team,
-							info->server_token, info->name);
+						tile = new DockItem(apps[a]->Ref(),
+							apps[a]->Signature(), team, info->server_token,
+							info->name);
 						tile->id = fNextId++;
 						fItems.insert(fItems.begin() + _IndexOf(fTrash), tile);
 						changed = true;

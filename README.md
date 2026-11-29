@@ -86,6 +86,24 @@ reinstall. A read-only copy, from a package, keeps the default icon.
 
 ## Installing
 
+### From a package
+
+Download the `.hpkg` from the
+[latest release](https://github.com/Drake3d/renku-dock/releases/latest) and
+install it in Terminal:
+
+    pkgman install renku_dock-*.hpkg
+
+Dock starts at your next login, or right away with `/system/apps/Dock &`.
+Its preference panel is *Dock* under Preferences in the Deskbar menu. To
+remove it: `pkgman uninstall renku_dock`.
+
+Files in a package can't be changed, so with a packaged Dock the icon picked
+in the preferences shows in the dock itself, while Tracker and Deskbar keep
+the default *Rising dots*.
+
+### From source, on RenkuOS
+
 On RenkuOS, from this folder:
 
     ./install.sh
@@ -95,6 +113,8 @@ to start at login, and the preference panel in
 `~/config/non-packaged/preferences`, linked into the Preferences menu. To
 install binaries built elsewhere instead, run
 `./install.sh path/to/Dock path/to/DockPreferences`.
+Use either the package or `install.sh`, not both: each starts Dock at
+login.
 
 ## Building
 
@@ -102,7 +122,10 @@ Cross-compiling from a host with a RenkuOS build tree (x86_64):
 
     RENKU_SOURCE=/path/to/Source ./build.sh
 
-This makes `objects/Dock` and `objects/DockPreferences`. On RenkuOS itself,
+This makes `objects/Dock` and `objects/DockPreferences`;
+`./build.sh package` also makes the package,
+`objects/renku_dock-<version>-x86_64.hpkg`, with the version from
+`packaging/VERSION`. On RenkuOS itself,
 run `make` for Dock and `make -f Makefile.preferences` for the preference
 panel. To build them in the tree, copy this folder to `src/apps/dock` and add
 it to `src/apps/Jamfile`.
@@ -113,7 +136,8 @@ it to `src/apps/Jamfile`.
     src/model/        dock items and settings
     src/preferences/  the settings window and the preference panel app
     src/views/        the dock view: layout, drawing, animation and input
-    resources/        Dock.rdef and DockPreferences.rdef
+    resources/        Dock.rdef and DockPreferences.rdef, icons/ for the icons
+    packaging/        the package recipe, its version and login job
     img/              screenshots
 
 ## Known limits

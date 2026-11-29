@@ -1,0 +1,7 @@
+# Starts Dock in every user session. Installed as data/user_launch/dock
+# by the package.
+
+job x-vnd.Renku-Dock {
+	launch /system/apps/Dock
+	on initial_volumes_mounted
+}

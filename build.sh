@@ -5,6 +5,7 @@
 # tree. Set RENKU_SOURCE to the tree (default: ../Source).
 #
 #   ./build.sh            builds objects/Dock and objects/DockPreferences
+#   ./build.sh package    also packages them: objects/renku_dock-*.hpkg
 #   ./build.sh clean
 
 set -e
@@ -20,10 +21,18 @@ HOST_TOOLS=$(ls -d "$GEN"/objects/*/*/release/tools | grep -v /haiku/ | head -1)
 CXX=$TOOLS/x86_64-unknown-haiku-g++
 OUT=objects
 
-if [ "$1" = clean ]; then
-	rm -rf "$OUT"
-	exit 0
-fi
+case "$1" in
+	clean)
+		rm -rf "$OUT"
+		exit 0
+		;;
+	""|package)
+		;;
+	*)
+		echo "usage: $0 [clean | package]" >&2
+		exit 1
+		;;
+esac
 
 mkdir -p "$OUT/lib"
 
@@ -80,7 +89,8 @@ link()
 	echo "RC $rdef"
 	"$HOST_TOOLS/rc/rc" -o "$OUT/$name.rsrc" "$rdef"
 	"$HOST_TOOLS/xres" -o "$OUT/$name" "$OUT/$name.rsrc"
-	"$HOST_TOOLS/mimeset" -f "$OUT/$name" 2>/dev/null || true
+	"$HOST_TOOLS/mimeset" -f --mimedb "$GEN/objects/common/data/mime_db/mime_db" \
+		"$OUT/$name"
 }
 
 link Dock resources/Dock.rdef \
@@ -93,3 +103,26 @@ link DockPreferences resources/DockPreferences.rdef \
 	preferences/IconChoiceView model/DockIcons model/DockSettings
 
 echo "Built $OUT/Dock and $OUT/DockPreferences"
+
+[ "$1" = package ] || exit 0
+
+# The package, laid out as it's installed: Dock in apps, its preference
+# panel as "Dock" in preferences and linked into Deskbar's Preferences
+# menu, and a launch job that starts Dock in each user session.
+read VERSION REVISION < packaging/VERSION
+STAGE="$OUT/package"
+rm -rf "$STAGE"
+mkdir -p "$STAGE/apps" "$STAGE/preferences" \
+	"$STAGE/data/deskbar/menu/Preferences" "$STAGE/data/user_launch"
+cp -p "$OUT/Dock" "$STAGE/apps/Dock"
+cp -p "$OUT/DockPreferences" "$STAGE/preferences/Dock"
+ln -s ../../../../preferences/Dock "$STAGE/data/deskbar/menu/Preferences/Dock"
+cp packaging/dock.launch "$STAGE/data/user_launch/dock"
+sed -e "s/@VERSION@/$VERSION/g" -e "s/@REVISION@/$REVISION/g" \
+	packaging/renku_dock.PackageInfo > "$STAGE/.PackageInfo"
+
+PACKAGE="$OUT/renku_dock-$VERSION-$REVISION-x86_64.hpkg"
+rm -f "$PACKAGE"
+echo "PACKAGE $(basename "$PACKAGE")"
+"$HOST_TOOLS/package/package" create -C "$STAGE" "$PACKAGE"
+echo "Built $PACKAGE"

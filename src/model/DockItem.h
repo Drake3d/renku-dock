@@ -37,8 +37,8 @@ public:
 								DockItem(const entry_ref& ref,
 									const char* signature);
 								DockItem(const entry_ref& appRef,
-									team_id team, int32 windowToken,
-									const char* title);
+									const char* signature, team_id team,
+									int32 windowToken, const char* title);
 									// a minimized window
 								~DockItem();
 
@@ -54,6 +54,10 @@ public:
 			const BBitmap*		DarkIcon();
 				// darkened copy, for pressed and drop target states
 			void				ReloadIcon();
+
+	// Dock and its preference panel show the icon picked in the
+	// preferences, also where their files can't be changed (a package).
+	static	void				SetOwnIcon(int32 icon);
 
 			int32				WindowToken() const { return fWindowToken; }
 
@@ -98,6 +102,8 @@ private:
 			BBitmap*			fDarkIcon;
 			bool				fPinned;
 			int32				fWindowToken;
+
+	static	int32				sOwnIcon;
 			std::vector<team_id> fTeams;
 };
 

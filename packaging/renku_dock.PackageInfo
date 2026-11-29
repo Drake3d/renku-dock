@@ -1,0 +1,28 @@
+# Template for the package build.sh makes with "./build.sh package".
+# @VERSION@ and @REVISION@ come from packaging/VERSION.
+
+name			renku_dock
+version			@VERSION@-@REVISION@
+architecture	x86_64
+summary			"A macOS-style dock for RenkuOS"
+description		"Dock keeps your favorite applications and the ones you are running one click away, on a frosted shelf along an edge of the screen. Icons magnify under the pointer; running ones get a dot. Drag applications on to keep them, off to remove them, and drop files on an icon to open them. Its preference panel, Dock in the Preferences menu, sets the size, magnification, position, auto-hide and more."
+packager		"David Doane <drake3d@yahoo.com>"
+vendor			"RenkuOS"
+copyrights {
+	"2026 RenkuOS contributors"
+}
+licenses {
+	"MIT"
+}
+urls {
+	"https://github.com/Drake3d/renku-dock"
+}
+provides {
+	renku_dock = @VERSION@
+	app:Dock = @VERSION@
+}
+requires {
+	haiku >= r1~beta5
+	lib:libgcc_s
+	lib:libstdc++
+}

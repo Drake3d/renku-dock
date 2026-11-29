@@ -11,7 +11,8 @@
 #
 #   make_icons.py                 write the icons and update the rdefs
 #   make_icons.py --preview DIR   also render PNGs with hvif2png into DIR
-#                                 (set RENKU_SOURCE to the RenkuOS tree)
+#                                 (set RENKU_SOURCE to the RenkuOS tree;
+#                                 default: ../Source beside this project)
 
 import glob
 import os
@@ -211,7 +212,8 @@ def update_rdef(path, icons):
 
 
 def preview(directory):
-	source = os.environ.get("RENKU_SOURCE", "/Volumes/Source/Source")
+	source = os.environ.get("RENKU_SOURCE",
+		os.path.join(HERE, "..", "..", "..", "Source"))
 	tools = glob.glob(os.path.join(source,
 		"generated.*/objects/*/*/release/tools/hvif2png/hvif2png"))
 	tools = [t for t in tools if "/haiku/" not in t]
