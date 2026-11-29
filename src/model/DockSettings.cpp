@@ -136,32 +136,43 @@ DockSettings::ArchiveAppearance(BMessage& message) const
 	message.RemoveName("magnification");
 	message.RemoveName("auto hide");
 	message.RemoveName("position");
+	message.RemoveName("minimize into app");
+	message.RemoveName("animate launch");
+	message.RemoveName("show indicators");
+	message.RemoveName("show recents");
 	message.AddInt32("icon size", iconSize);
 	message.AddInt32("magnification", magnification);
 	message.AddBool("auto hide", autoHide);
 	message.AddInt32("position", position);
+	message.AddBool("minimize into app", minimizeIntoApp);
+	message.AddBool("animate launch", animateLaunch);
+	message.AddBool("show indicators", showIndicators);
+	message.AddBool("show recents", showRecents);
 }
 
 
 void
 DockSettings::UnarchiveAppearance(const BMessage& message)
 {
-	message.FindInt32("icon size", &iconSize);
-	if (message.FindInt32("magnification", &magnification) != B_OK) {
-		// Settings from before the magnification level: an on/off switch
-		// and a size.
-		int32 magnifiedSize;
-		bool magnify;
-		if (message.FindBool("magnify", &magnify) == B_OK && !magnify)
-			magnification = 0;
-		else if (message.FindInt32("magnified size", &magnifiedSize) == B_OK
-			&& kMaxMagnifiedSize > iconSize) {
-			magnification = (magnifiedSize - iconSize) * kMaxMagnification
-				/ (kMaxMagnifiedSize - iconSize);
-		}
+	// Get*() rather than Find*(): a missing field (a setting newer than the
+	// file) keeps its current value instead of being cleared.
+	iconSize = message.GetInt32("icon size", iconSize);
+	if (message.HasInt32("magnification"))
+		magnification = message.GetInt32("magnification", magnification);
+	else if (message.HasBool("magnify") && !message.GetBool("magnify", true))
+		magnification = 0;
+	else if (message.HasInt32("magnified size")
+		&& kMaxMagnifiedSize > iconSize) {
+		// settings from before the magnification level
+		magnification = (message.GetInt32("magnified size", iconSize)
+			- iconSize) * kMaxMagnification / (kMaxMagnifiedSize - iconSize);
 	}
-	message.FindBool("auto hide", &autoHide);
-	message.FindInt32("position", &position);
+	autoHide = message.GetBool("auto hide", autoHide);
+	position = message.GetInt32("position", position);
+	minimizeIntoApp = message.GetBool("minimize into app", minimizeIntoApp);
+	animateLaunch = message.GetBool("animate launch", animateLaunch);
+	showIndicators = message.GetBool("show indicators", showIndicators);
+	showRecents = message.GetBool("show recents", showRecents);
 	_Sanitize();
 }
 
@@ -173,6 +184,10 @@ DockSettings::SetAppearanceDefaults()
 	magnification = kDefaultMagnification;
 	autoHide = false;
 	position = DOCK_POSITION_BOTTOM;
+	minimizeIntoApp = true;
+	animateLaunch = true;
+	showIndicators = true;
+	showRecents = false;
 }
 
 

@@ -50,6 +50,10 @@ private:
 			void				_AppQuit(BMessage* message);
 			int32				_PinnedEnd() const;
 			int32				_RunningEnd() const;
+			int32				_RecentEnd() const;
+			void				_UpdateRecents();
+			void				_UpdateWindowPolling();
+			void				_UpdateMinimizedWindows();
 			void				_UpdateSeparators();
 			void				_SavePinned();
 			DockItem*			_ItemForId(int32 id) const;
@@ -123,6 +127,7 @@ private:
 			DockSettings		fSettings;
 			std::vector<DockItem*> fItems;
 			DockItem*			fRunningSeparator;
+			DockItem*			fRecentSeparator;
 			DockItem*			fTrashSeparator;
 			DockItem*			fTrash;
 			DockItem*			fPlaceholder;
@@ -139,6 +144,7 @@ private:
 
 			BMessageRunner*		fAnimationRunner;
 			BMessageRunner*		fAutoHideRunner;
+			BMessageRunner*		fWindowRunner;
 			bigtime_t			fLastTick;
 
 			BPoint				fMouse;

@@ -53,6 +53,14 @@ public:
 				// 0 (none) to 100 (kMaxMagnifiedSize)
 			bool				autoHide;
 			int32				position;
+			bool				minimizeIntoApp;
+				// off: minimized windows get their own tiles
+			bool				animateLaunch;
+				// bounce while an application opens
+			bool				showIndicators;
+				// dots under running applications
+			bool				showRecents;
+				// a section with recently used applications
 			std::vector<PinnedApp> pinned;
 
 	static	const int32			kMinIconSize = 24;
@@ -60,6 +68,7 @@ public:
 	static	const int32			kMaxMagnifiedSize = 192;
 	static	const int32			kMaxMagnification = 100;
 	static	const int32			kDefaultMagnification = 30;
+	static	const int32			kMaxRecents = 3;
 
 private:
 			void				_SetDefaults();

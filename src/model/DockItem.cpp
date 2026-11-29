@@ -24,6 +24,7 @@
 DockItem::DockItem(dock_item_kind kind)
 	:
 	id(0),
+	recent(false),
 	visibility(0.0f),
 	targetVisibility(1.0f),
 	bounceStart(0),
@@ -35,7 +36,8 @@ DockItem::DockItem(dock_item_kind kind)
 	fKind(kind),
 	fIcon(NULL),
 	fDarkIcon(NULL),
-	fPinned(false)
+	fPinned(false),
+	fWindowToken(-1)
 {
 	if (kind == DOCK_ITEM_TRASH) {
 		BPath path;
@@ -51,6 +53,7 @@ DockItem::DockItem(dock_item_kind kind)
 DockItem::DockItem(const entry_ref& ref, const char* signature)
 	:
 	id(0),
+	recent(false),
 	visibility(0.0f),
 	targetVisibility(1.0f),
 	bounceStart(0),
@@ -64,9 +67,36 @@ DockItem::DockItem(const entry_ref& ref, const char* signature)
 	fSignature(signature),
 	fIcon(NULL),
 	fDarkIcon(NULL),
-	fPinned(false)
+	fPinned(false),
+	fWindowToken(-1)
 {
 	_SetName();
+	ReloadIcon();
+}
+
+
+DockItem::DockItem(const entry_ref& appRef, team_id team, int32 windowToken,
+	const char* title)
+	:
+	id(0),
+	recent(false),
+	visibility(0.0f),
+	targetVisibility(1.0f),
+	bounceStart(0),
+	bounceEnd(0),
+	size(0.0f),
+	center(0.0f),
+	drawCenter(-1.0f),
+	slotWidth(0.0f),
+	fKind(DOCK_ITEM_WINDOW),
+	fRef(appRef),
+	fName(title),
+	fIcon(NULL),
+	fDarkIcon(NULL),
+	fPinned(false),
+	fWindowToken(windowToken)
+{
+	fTeams.push_back(team);
 	ReloadIcon();
 }
 
@@ -81,7 +111,8 @@ DockItem::~DockItem()
 void
 DockItem::ReloadIcon()
 {
-	if (fKind != DOCK_ITEM_APP && fKind != DOCK_ITEM_TRASH)
+	if (fKind != DOCK_ITEM_APP && fKind != DOCK_ITEM_TRASH
+		&& fKind != DOCK_ITEM_WINDOW)
 		return;
 
 	BBitmap* icon = new BBitmap(BRect(0, 0, kIconRenderSize - 1,

@@ -20,6 +20,8 @@ enum dock_item_kind {
 	DOCK_ITEM_APP,
 	DOCK_ITEM_SEPARATOR,
 	DOCK_ITEM_TRASH,
+	DOCK_ITEM_WINDOW,
+		// a minimized window, when they don't go into their app's icon
 	DOCK_ITEM_PLACEHOLDER
 };
 
@@ -34,6 +36,10 @@ public:
 								DockItem(dock_item_kind kind);
 								DockItem(const entry_ref& ref,
 									const char* signature);
+								DockItem(const entry_ref& appRef,
+									team_id team, int32 windowToken,
+									const char* title);
+									// a minimized window
 								~DockItem();
 
 			dock_item_kind		Kind() const { return fKind; }
@@ -48,6 +54,8 @@ public:
 			const BBitmap*		DarkIcon();
 				// darkened copy, for pressed and drop target states
 			void				ReloadIcon();
+
+			int32				WindowToken() const { return fWindowToken; }
 
 			bool				IsPinned() const { return fPinned; }
 			void				SetPinned(bool pinned) { fPinned = pinned; }
@@ -64,6 +72,8 @@ public:
 
 	// Animation and layout state, owned by DockView.
 			int32				id;
+			bool				recent;
+				// in the recent applications section
 			float				visibility;
 				// 0..1, how much of its slot the item takes up
 			float				targetVisibility;
@@ -87,6 +97,7 @@ private:
 			BBitmap*			fIcon;
 			BBitmap*			fDarkIcon;
 			bool				fPinned;
+			int32				fWindowToken;
 			std::vector<team_id> fTeams;
 };
 

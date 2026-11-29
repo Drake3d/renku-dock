@@ -55,7 +55,11 @@ private:
 			BMenuField*			fPositionField;
 			BSlider*			fSizeSlider;
 			BSlider*			fMagnifySlider;
+			BCheckBox*			fMinimizeIntoAppBox;
 			BCheckBox*			fAutoHideBox;
+			BCheckBox*			fAnimateLaunchBox;
+			BCheckBox*			fShowIndicatorsBox;
+			BCheckBox*			fShowRecentsBox;
 			BButton*			fDefaultsButton;
 };
 

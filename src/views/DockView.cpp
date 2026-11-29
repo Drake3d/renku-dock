@@ -67,6 +67,7 @@ enum {
 	kMsgSetIconSize		= 'dkIs',
 	kMsgToggleAutoHide	= 'dkAH',
 	kMsgSetPosition		= 'dkPo',
+	kMsgPollWindows		= 'dkPw',
 	kMsgAbout			= 'dkAb'
 };
 
@@ -93,6 +94,8 @@ static const bigtime_t kBouncePeriod = 560000;
 static const bigtime_t kBounceTimeout = 10000000;
 static const bigtime_t kAutoHideDelay = 700000;
 static const bigtime_t kReorderEaseTime = 260000;
+static const bigtime_t kWindowPollInterval = 600000;
+	// RenkuOS doesn't announce minimized windows, so the dock looks
 
 
 // #pragma mark - helpers
@@ -101,7 +104,8 @@ static const bigtime_t kReorderEaseTime = 260000;
 static bool
 is_icon_item(const DockItem* item)
 {
-	return item->Kind() == DOCK_ITEM_APP || item->Kind() == DOCK_ITEM_TRASH;
+	return item->Kind() == DOCK_ITEM_APP || item->Kind() == DOCK_ITEM_TRASH
+		|| item->Kind() == DOCK_ITEM_WINDOW;
 }
 
 
@@ -257,6 +261,7 @@ DockView::DockView()
 	:
 	BView(BRect(0, 0, 1, 1), "dock", B_FOLLOW_ALL, B_WILL_DRAW),
 	fRunningSeparator(NULL),
+	fRecentSeparator(NULL),
 	fTrashSeparator(NULL),
 	fTrash(NULL),
 	fPlaceholder(NULL),
@@ -267,6 +272,7 @@ DockView::DockView()
 	fBufferView(NULL),
 	fAnimationRunner(NULL),
 	fAutoHideRunner(NULL),
+	fWindowRunner(NULL),
 	fLastTick(0),
 	fMouse(-1000, -1000),
 	fHovering(false),
@@ -294,6 +300,7 @@ DockView::~DockView()
 {
 	delete fAnimationRunner;
 	delete fAutoHideRunner;
+	delete fWindowRunner;
 	for (size_t i = 0; i < fItems.size(); i++)
 		delete fItems[i];
 	delete fBackground;
@@ -306,15 +313,19 @@ void
 DockView::AttachedToWindow()
 {
 	fRunningSeparator = new DockItem(DOCK_ITEM_SEPARATOR);
+	fRecentSeparator = new DockItem(DOCK_ITEM_SEPARATOR);
 	fTrashSeparator = new DockItem(DOCK_ITEM_SEPARATOR);
 	fTrash = new DockItem(DOCK_ITEM_TRASH);
 	fTrash->id = fNextId++;
 	fItems.push_back(fRunningSeparator);
+	fItems.push_back(fRecentSeparator);
 	fItems.push_back(fTrashSeparator);
 	fItems.push_back(fTrash);
 
 	_LoadPinnedItems();
 	_AddRunningApps();
+	_UpdateRecents();
+	_UpdateWindowPolling();
 	_UpdateSeparators();
 
 	// Startup items appear without animating in.
@@ -371,6 +382,10 @@ DockView::MessageReceived(BMessage* message)
 	switch (message->what) {
 		case kMsgAnimate:
 			_Animate();
+			break;
+
+		case kMsgPollWindows:
+			_UpdateMinimizedWindows();
 			break;
 
 		case B_SOME_APP_LAUNCHED:
@@ -613,6 +628,7 @@ DockView::MouseUp(BPoint where)
 			_SavePinned();
 		}
 		fDragRemoves = false;
+		_UpdateRecents();
 		_UpdateSeparators();
 		_UpdateHover(where);
 		_StartAnimation();
@@ -658,6 +674,7 @@ DockView::MouseMoved(BPoint where, uint32 transit,
 				bool wantPinned = along < separator || !item->IsRunning();
 				if (wantPinned) {
 					item->SetPinned(true);
+					item->recent = false;
 					int32 index = 0;
 					int32 pinnedEnd = _PinnedEnd();
 					for (int32 i = 0; i < pinnedEnd; i++) {
@@ -823,6 +840,12 @@ DockView::_AddTeam(const app_info& info)
 			continue;
 
 		item->AddTeam(info.team);
+		if (item->recent) {
+			// A recent application started: it's a running one now.
+			item->recent = false;
+			if (!item->IsPinned())
+				_MoveItem(item, _RunningEnd());
+		}
 		if (item->bounceStart != 0 && item->bounceEnd == 0) {
 			// Finish the hop in progress, but bounce at least once.
 			bigtime_t elapsed = system_time() - item->bounceStart;
@@ -860,6 +883,7 @@ DockView::_AppLaunched(BMessage* message)
 	}
 
 	_AddTeam(info);
+	_UpdateRecents();
 	_UpdateSeparators();
 	_StartAnimation();
 }
@@ -883,6 +907,7 @@ DockView::_AppQuit(BMessage* message)
 			item->targetVisibility = 0.0f;
 	}
 
+	_UpdateRecents();
 	_UpdateSeparators();
 	_StartAnimation();
 }
@@ -898,6 +923,13 @@ DockView::_PinnedEnd() const
 int32
 DockView::_RunningEnd() const
 {
+	return _IndexOf(fRecentSeparator);
+}
+
+
+int32
+DockView::_RecentEnd() const
+{
 	return _IndexOf(fTrashSeparator);
 }
 
@@ -907,21 +939,28 @@ DockView::_UpdateSeparators()
 {
 	bool hasPinned = false;
 	bool hasRunning = false;
+	bool hasRecent = false;
 	int32 pinnedEnd = _PinnedEnd();
 	int32 runningEnd = _RunningEnd();
-	for (int32 i = 0; i < runningEnd; i++) {
+	int32 recentEnd = _RecentEnd();
+	for (int32 i = 0; i < recentEnd; i++) {
 		const DockItem* item = fItems[i];
 		if (item->targetVisibility <= 0.0f
 			|| item->Kind() == DOCK_ITEM_SEPARATOR)
 			continue;
 		if (i < pinnedEnd)
 			hasPinned = true;
-		else
+		else if (i < runningEnd)
 			hasRunning = true;
+		else
+			hasRecent = true;
 	}
 
 	fRunningSeparator->targetVisibility = hasPinned && hasRunning ? 1 : 0;
-	fTrashSeparator->targetVisibility = hasPinned || hasRunning ? 1 : 0;
+	fRecentSeparator->targetVisibility
+		= (hasPinned || hasRunning) && hasRecent ? 1 : 0;
+	fTrashSeparator->targetVisibility
+		= hasPinned || hasRunning || hasRecent ? 1 : 0;
 }
 
 
@@ -991,6 +1030,7 @@ DockView::_SetPinned(DockItem* item, bool pinned)
 
 	if (pinned) {
 		item->SetPinned(true);
+		item->recent = false;
 		if (_IndexOf(item) > _PinnedEnd())
 			_MoveItem(item, _PinnedEnd());
 		item->targetVisibility = 1.0f;
@@ -1005,6 +1045,7 @@ DockView::_SetPinned(DockItem* item, bool pinned)
 			item->targetVisibility = 0.0f;
 	}
 
+	_UpdateRecents();
 	_UpdateSeparators();
 	_SavePinned();
 	_StartAnimation();
@@ -1019,6 +1060,15 @@ DockView::_ActivateItem(DockItem* item)
 {
 	if (item->Kind() == DOCK_ITEM_TRASH) {
 		_OpenInTracker(item->Ref());
+		return;
+	}
+
+	if (item->Kind() == DOCK_ITEM_WINDOW) {
+		do_window_action(item->WindowToken(), B_BRING_TO_FRONT,
+			_ScreenRectFor(item), true);
+		item->targetVisibility = 0.0f;
+		_UpdateSeparators();
+		_StartAnimation();
 		return;
 	}
 
@@ -1080,7 +1130,8 @@ DockView::_LaunchItem(DockItem* item, BMessage* refs)
 		return;
 	}
 
-	if (!item->IsRunning() && item->bounceStart == 0) {
+	if (fSettings.animateLaunch && !item->IsRunning()
+		&& item->bounceStart == 0) {
 		item->bounceStart = system_time();
 		item->bounceEnd = 0;
 		_UpdateFrame();
@@ -1185,6 +1236,11 @@ DockView::_ShowContextMenu(DockItem* item, BPoint where)
 			message->AddInt32("id", item->id);
 			menu->AddItem(new BMenuItem(B_TRANSLATE("Open"), message));
 		}
+	} else if (item != NULL && item->Kind() == DOCK_ITEM_WINDOW) {
+		BMessage* message = new BMessage(kMsgActivateWindow);
+		message->AddInt32("id", item->id);
+		message->AddInt32("token", item->WindowToken());
+		menu->AddItem(new BMenuItem(B_TRANSLATE("Show window"), message));
 	} else if (item != NULL && item->Kind() == DOCK_ITEM_TRASH) {
 		BMessage* message = new BMessage(kMsgOpenItem);
 		message->AddInt32("id", item->id);
@@ -1442,6 +1498,7 @@ DockView::_HandleDrop(BMessage* message)
 			if (item != NULL) {
 				bool wasPinned = item->IsPinned();
 				item->SetPinned(true);
+				item->recent = false;
 				if (!wasPinned || _IndexOf(item) != index)
 					_MoveItem(item, std::min(index, _PinnedEnd()));
 				item->targetVisibility = 1.0f;
@@ -1991,7 +2048,9 @@ DockView::_Animate()
 
 		bool gone = item->visibility <= 0 && item->targetVisibility <= 0
 			&& item != fPressedItem && item != fPlaceholder
-			&& ((item->IsApp() && !item->IsPinned() && !item->IsRunning())
+			&& ((item->IsApp() && !item->IsPinned() && !item->IsRunning()
+					&& !item->recent)
+				|| item->Kind() == DOCK_ITEM_WINDOW
 				|| item->Kind() == DOCK_ITEM_PLACEHOLDER);
 		if (gone) {
 			if (fLabelItem == item)
@@ -2255,6 +2314,27 @@ DockView::_DrawItem(BView* view, DockItem* item)
 
 	view->SetDrawingMode(B_OP_ALPHA);
 	view->SetBlendingMode(B_PIXEL_ALPHA, B_ALPHA_OVERLAY);
+	if (item->Kind() == DOCK_ITEM_WINDOW) {
+		// A minimized window: its application's icon on a small window.
+		// RenkuOS has no way to picture a hidden window's contents.
+		BRect frame = rect.InsetByCopy(rect.Width() * 0.04f,
+			rect.Height() * 0.12f);
+		rgb_color paper = ui_color(B_DOCUMENT_BACKGROUND_COLOR);
+		paper.alpha = (uint8)(230 * item->visibility);
+		view->SetHighColor(paper);
+		view->FillRoundRect(frame, 4, 4);
+		rgb_color tab = ui_color(B_WINDOW_TAB_COLOR);
+		tab.alpha = paper.alpha;
+		view->SetHighColor(tab);
+		view->FillRoundRect(BRect(frame.left, frame.top, frame.right,
+			frame.top + frame.Height() * 0.14f), 4, 4);
+		rgb_color edge = text;
+		edge.alpha = (uint8)(90 * item->visibility);
+		view->SetHighColor(edge);
+		view->StrokeRoundRect(frame, 4, 4);
+		rect = frame.InsetByCopy(frame.Width() * 0.2f, frame.Height() * 0.2f);
+		rect.OffsetBy(0, frame.Height() * 0.06f);
+	}
 	if (icon != NULL) {
 		view->DrawBitmap(icon, icon->Bounds(), rect,
 			B_FILTER_BITMAP_BILINEAR);
@@ -2264,7 +2344,7 @@ DockView::_DrawItem(BView* view, DockItem* item)
 			rect.Height() * 0.1f), 6, 6);
 	}
 
-	if (item->IsRunning()) {
+	if (fSettings.showIndicators && item->IsApp() && item->IsRunning()) {
 		text.alpha = (uint8)(220 * item->visibility);
 		view->SetHighColor(text);
 		view->FillEllipse(_MapPoint(item->drawCenter,
@@ -2380,12 +2460,24 @@ DockView::_ApplySettings(const DockSettings& settings)
 		|| settings.position != fSettings.position;
 	bool moved = settings.position != fSettings.position;
 	bool autoHide = settings.autoHide != fSettings.autoHide;
+	bool recents = settings.showRecents != fSettings.showRecents;
+	bool windows = settings.minimizeIntoApp != fSettings.minimizeIntoApp;
 
 	fSettings.iconSize = settings.iconSize;
 	fSettings.magnification = settings.magnification;
 	fSettings.autoHide = settings.autoHide;
 	fSettings.position = settings.position;
+	fSettings.minimizeIntoApp = settings.minimizeIntoApp;
+	fSettings.animateLaunch = settings.animateLaunch;
+	fSettings.showIndicators = settings.showIndicators;
+	fSettings.showRecents = settings.showRecents;
 	fSettings.Save();
+
+	if (recents)
+		_UpdateRecents();
+	if (windows)
+		_UpdateWindowPolling();
+	Invalidate();
 
 	if (moved) {
 		fHovering = false;
@@ -2433,4 +2525,158 @@ DockView::_ShowSettings()
 		fSettings);
 	fSettingsWindow = BMessenger(window);
 	window->Show();
+}
+
+
+// #pragma mark - recent applications and minimized windows
+
+
+void
+DockView::_UpdateRecents()
+{
+	// Up to kMaxRecents recently used applications that aren't in the dock
+	// already, most recent first
+	std::vector<DockItem*> recents;
+	BMessage list;
+	if (fSettings.showRecents)
+		be_roster->GetRecentApps(&list, 20);
+
+	entry_ref ref;
+	for (int32 i = 0; (int32)recents.size() < DockSettings::kMaxRecents
+			&& list.FindRef("refs", i, &ref) == B_OK; i++) {
+		BFile file(&ref, B_READ_ONLY);
+		BAppFileInfo info(&file);
+		char signature[B_MIME_TYPE_LENGTH] = "";
+		uint32 flags = 0;
+		info.GetSignature(signature);
+		info.GetAppFlags(&flags);
+		if ((flags & B_BACKGROUND_APP) != 0
+			|| strcasecmp(signature, kDockSignature) == 0
+			|| strcasecmp(signature, kDockPreferencesSignature) == 0
+			|| strcasecmp(signature, kDeskbarSignature) == 0)
+			continue;
+
+		DockItem* item = NULL;
+		for (size_t j = 0; j < fItems.size(); j++) {
+			if (fItems[j]->Matches(signature, &ref)) {
+				item = fItems[j];
+				break;
+			}
+		}
+		if (item != NULL && (item->IsPinned() || item->IsRunning()))
+			continue;
+
+		if (item == NULL) {
+			item = new DockItem(ref, signature);
+			item->id = fNextId++;
+			item->visibility = 0.0f;
+			fItems.insert(fItems.begin() + _RecentEnd(), item);
+		}
+		item->recent = true;
+		item->targetVisibility = 1.0f;
+		recents.push_back(item);
+	}
+
+	for (size_t i = 0; i < fItems.size(); i++) {
+		DockItem* item = fItems[i];
+		if (!item->recent
+			|| std::find(recents.begin(), recents.end(), item)
+				!= recents.end())
+			continue;
+		item->recent = false;
+		if (!item->IsPinned() && !item->IsRunning())
+			item->targetVisibility = 0.0f;
+	}
+
+	for (size_t i = 0; i < recents.size(); i++) {
+		int32 index = _RunningEnd() + 1 + (int32)i;
+		if (_IndexOf(recents[i]) != index)
+			_MoveItem(recents[i], index);
+	}
+
+	_UpdateSeparators();
+	_StartAnimation();
+}
+
+
+void
+DockView::_UpdateWindowPolling()
+{
+	if (!fSettings.minimizeIntoApp) {
+		if (fWindowRunner == NULL) {
+			BMessage poll(kMsgPollWindows);
+			fWindowRunner = new BMessageRunner(BMessenger(this), &poll,
+				kWindowPollInterval);
+		}
+	} else {
+		delete fWindowRunner;
+		fWindowRunner = NULL;
+	}
+	_UpdateMinimizedWindows();
+}
+
+
+void
+DockView::_UpdateMinimizedWindows()
+{
+	std::vector<DockItem*> apps;
+	if (!fSettings.minimizeIntoApp) {
+		for (size_t i = 0; i < fItems.size(); i++) {
+			if (fItems[i]->IsApp() && fItems[i]->IsRunning())
+				apps.push_back(fItems[i]);
+		}
+	}
+
+	bool changed = false;
+	std::vector<DockItem*> minimized;
+	for (size_t a = 0; a < apps.size(); a++) {
+		for (size_t t = 0; t < apps[a]->Teams().size(); t++) {
+			team_id team = apps[a]->Teams()[t];
+			int32 tokenCount = 0;
+			int32* tokens = get_token_list(team, &tokenCount);
+			for (int32 i = 0; i < tokenCount; i++) {
+				client_window_info* info = get_window_info(tokens[i]);
+				if (info == NULL)
+					continue;
+				if (info->is_mini && window_should_be_listed(info)) {
+					DockItem* tile = NULL;
+					for (size_t j = 0; j < fItems.size(); j++) {
+						if (fItems[j]->Kind() == DOCK_ITEM_WINDOW
+							&& fItems[j]->WindowToken()
+								== info->server_token
+							&& fItems[j]->targetVisibility > 0) {
+							tile = fItems[j];
+							break;
+						}
+					}
+					if (tile == NULL) {
+						tile = new DockItem(apps[a]->Ref(), team,
+							info->server_token, info->name);
+						tile->id = fNextId++;
+						fItems.insert(fItems.begin() + _IndexOf(fTrash), tile);
+						changed = true;
+					}
+					minimized.push_back(tile);
+				}
+				free(info);
+			}
+			free(tokens);
+		}
+	}
+
+	// Windows that aren't minimized any more
+	for (size_t i = 0; i < fItems.size(); i++) {
+		DockItem* item = fItems[i];
+		if (item->Kind() != DOCK_ITEM_WINDOW || item->targetVisibility <= 0
+			|| std::find(minimized.begin(), minimized.end(), item)
+				!= minimized.end())
+			continue;
+		item->targetVisibility = 0.0f;
+		changed = true;
+	}
+
+	if (changed) {
+		_UpdateSeparators();
+		_StartAnimation();
+	}
 }

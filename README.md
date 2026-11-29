@@ -28,14 +28,29 @@ the bottom, left, right or top edge of the screen.
 ![Dock preferences](img/screenshot-settings.png)
 
 Dock has its own preference panel, listed as *Dock* under Preferences in the
-Deskbar menu. It also opens from *Dock settings…* in the separator's menu, or
-by opening Dock again from Tracker. It sets:
+Deskbar menu, laid out like the Dock panel in macOS. It also opens from
+*Dock settings…* in the separator's menu, or by opening Dock again from
+Tracker. It sets:
 
-- the position on screen: bottom, left, right or top
-- the icon size
-- magnification, from *None* up to *Max*, where the icon under the pointer
-  grows to 192 pixels
-- whether the dock hides itself until the pointer reaches its edge
+- **Size** of the icons
+- **Magnification**, from *Off* up to *Large*, where the icon under the
+  pointer grows to 192 pixels
+- **Dock position on screen**: bottom, left, right or top
+- **Minimize windows into application icon**: when off, each minimized
+  window gets its own tile next to the Trash; click it to bring the window
+  back. RenkuOS can't picture a hidden window, so the tile shows the
+  application's icon on a small window
+- **Automatically hide and show the Dock**
+- **Animate opening applications**: the bounce while an application starts
+- **Show indicators for open applications**: the dots under running ones
+- **Show recent applications in Dock**: up to three recently used
+  applications that aren't already in the dock, after their own separator
+
+![A minimized window's tile](img/screenshot-minimized-window.png)
+
+macOS's *Minimized window animation* and *Window title bar double-click
+action* aren't here: on RenkuOS both belong to the window server (app_server),
+which has no minimize animation and always minimizes on a double-click.
 
 ![Magnification at Max](img/screenshot-magnification.png)
 

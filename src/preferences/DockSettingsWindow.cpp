@@ -9,6 +9,7 @@
 #include <algorithm>
 
 #include <Application.h>
+#include <Box.h>
 #include <Button.h>
 #include <Catalog.h>
 #include <CheckBox.h>
@@ -30,6 +31,10 @@ enum {
 	kMsgSize			= 'dsSz',
 	kMsgMagnification	= 'dsMg',
 	kMsgAutoHide		= 'dsAh',
+	kMsgMinimizeIntoApp	= 'dsMi',
+	kMsgAnimateLaunch	= 'dsAl',
+	kMsgShowIndicators	= 'dsSi',
+	kMsgShowRecents		= 'dsSr',
 	kMsgDefaults		= 'dsDf'
 };
 
@@ -91,10 +96,9 @@ DockSettingsWindow::_Init()
 		message->AddInt32("position", kPositions[i].position);
 		positionMenu->AddItem(new BMenuItem(kPositions[i].label, message));
 	}
-	fPositionField = new BMenuField("position",
-		B_TRANSLATE("Position on screen:"), positionMenu);
+	fPositionField = new BMenuField("position", NULL, positionMenu);
 
-	fSizeSlider = new BSlider("size", B_TRANSLATE("Icon size"),
+	fSizeSlider = new BSlider("size", B_TRANSLATE("Size"),
 		new BMessage(kMsgSize), DockSettings::kMinIconSize,
 		DockSettings::kMaxIconSize, B_HORIZONTAL);
 	fSizeSlider->SetLimitLabels(B_TRANSLATE("Small"), B_TRANSLATE("Large"));
@@ -104,25 +108,76 @@ DockSettingsWindow::_Init()
 	fMagnifySlider = new BSlider("magnification",
 		B_TRANSLATE("Magnification"), new BMessage(kMsgMagnification), 0,
 		DockSettings::kMaxMagnification, B_HORIZONTAL);
-	fMagnifySlider->SetLimitLabels(B_TRANSLATE("None"), B_TRANSLATE("Max"));
+	fMagnifySlider->SetLimitLabels(B_TRANSLATE("Off"), B_TRANSLATE("Large"));
 	fMagnifySlider->SetHashMarks(B_HASH_MARKS_BOTTOM);
 	fMagnifySlider->SetHashMarkCount(5);
 	fMagnifySlider->SetKeyIncrementValue(5);
 
+	fMinimizeIntoAppBox = new BCheckBox("minimize into app",
+		B_TRANSLATE("Minimize windows into application icon"),
+		new BMessage(kMsgMinimizeIntoApp));
+
 	fAutoHideBox = new BCheckBox("auto hide",
 		B_TRANSLATE("Automatically hide and show the Dock"),
 		new BMessage(kMsgAutoHide));
+	fAnimateLaunchBox = new BCheckBox("animate launch",
+		B_TRANSLATE("Animate opening applications"),
+		new BMessage(kMsgAnimateLaunch));
+	fShowIndicatorsBox = new BCheckBox("show indicators",
+		B_TRANSLATE("Show indicators for open applications"),
+		new BMessage(kMsgShowIndicators));
+	fShowRecentsBox = new BCheckBox("show recents",
+		B_TRANSLATE("Show recent applications in Dock"),
+		new BMessage(kMsgShowRecents));
 
 	fDefaultsButton = new BButton("defaults", B_TRANSLATE("Defaults"),
 		new BMessage(kMsgDefaults));
 
-	BLayoutBuilder::Group<>(this, B_VERTICAL)
-		.SetInsets(B_USE_WINDOW_SPACING)
-		.Add(fPositionField)
+	// Grouped like the Dock panel in macOS: the sizes, where the Dock is and
+	// how windows minimize, and how it behaves.
+	fSizeSlider->SetExplicitMinSize(BSize(be_plain_font->Size() * 14,
+		B_SIZE_UNSET));
+	fMagnifySlider->SetExplicitMinSize(BSize(be_plain_font->Size() * 14,
+		B_SIZE_UNSET));
+
+	BBox* sizeBox = new BBox("sizes");
+	sizeBox->AddChild(BLayoutBuilder::Group<>(B_HORIZONTAL,
+			B_USE_BIG_SPACING)
+		.SetInsets(B_USE_DEFAULT_SPACING)
 		.Add(fSizeSlider)
 		.Add(fMagnifySlider)
+		.View());
+
+	BBox* placeBox = new BBox("placement");
+	placeBox->AddChild(BLayoutBuilder::Group<>(B_VERTICAL)
+		.SetInsets(B_USE_DEFAULT_SPACING)
+		.AddGroup(B_HORIZONTAL)
+			.Add(new BStringView("position label",
+				B_TRANSLATE("Dock position on screen")))
+			.AddGlue()
+			.Add(fPositionField)
+		.End()
+		.Add(new BSeparatorView(B_HORIZONTAL))
+		.Add(fMinimizeIntoAppBox)
+		.View());
+
+	BBox* behaviorBox = new BBox("behavior");
+	behaviorBox->AddChild(BLayoutBuilder::Group<>(B_VERTICAL)
+		.SetInsets(B_USE_DEFAULT_SPACING)
 		.Add(fAutoHideBox)
 		.Add(new BSeparatorView(B_HORIZONTAL))
+		.Add(fAnimateLaunchBox)
+		.Add(new BSeparatorView(B_HORIZONTAL))
+		.Add(fShowIndicatorsBox)
+		.Add(new BSeparatorView(B_HORIZONTAL))
+		.Add(fShowRecentsBox)
+		.View());
+
+	BLayoutBuilder::Group<>(this, B_VERTICAL)
+		.SetInsets(B_USE_WINDOW_SPACING)
+		.Add(sizeBox)
+		.Add(placeBox)
+		.Add(behaviorBox)
 		.AddGroup(B_HORIZONTAL)
 			.Add(fDefaultsButton)
 			.AddGlue()
@@ -155,6 +210,29 @@ DockSettingsWindow::MessageReceived(BMessage* message)
 
 		case kMsgAutoHide:
 			fSettings.autoHide = fAutoHideBox->Value() == B_CONTROL_ON;
+			_SendSettings();
+			break;
+
+		case kMsgMinimizeIntoApp:
+			fSettings.minimizeIntoApp
+				= fMinimizeIntoAppBox->Value() == B_CONTROL_ON;
+			_SendSettings();
+			break;
+
+		case kMsgAnimateLaunch:
+			fSettings.animateLaunch
+				= fAnimateLaunchBox->Value() == B_CONTROL_ON;
+			_SendSettings();
+			break;
+
+		case kMsgShowIndicators:
+			fSettings.showIndicators
+				= fShowIndicatorsBox->Value() == B_CONTROL_ON;
+			_SendSettings();
+			break;
+
+		case kMsgShowRecents:
+			fSettings.showRecents = fShowRecentsBox->Value() == B_CONTROL_ON;
 			_SendSettings();
 			break;
 
@@ -194,6 +272,14 @@ DockSettingsWindow::_UpdateControls()
 	fSizeSlider->SetValue(fSettings.iconSize);
 	fMagnifySlider->SetValue(fSettings.magnification);
 	fAutoHideBox->SetValue(fSettings.autoHide ? B_CONTROL_ON : B_CONTROL_OFF);
+	fMinimizeIntoAppBox->SetValue(
+		fSettings.minimizeIntoApp ? B_CONTROL_ON : B_CONTROL_OFF);
+	fAnimateLaunchBox->SetValue(
+		fSettings.animateLaunch ? B_CONTROL_ON : B_CONTROL_OFF);
+	fShowIndicatorsBox->SetValue(
+		fSettings.showIndicators ? B_CONTROL_ON : B_CONTROL_OFF);
+	fShowRecentsBox->SetValue(
+		fSettings.showRecents ? B_CONTROL_ON : B_CONTROL_OFF);
 }
 
 
