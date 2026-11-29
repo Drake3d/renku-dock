@@ -14,7 +14,7 @@ resource app_version {
 	minor  = 0,
 
 	variety = B_APPV_ALPHA,
-	internal = 0,
+	internal = 2,
 
 	short_info = "Dock",
 	long_info  = "Dock preferences ©2026 RenkuOS contributors"
