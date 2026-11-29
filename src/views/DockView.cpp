@@ -721,11 +721,19 @@ DockView::MouseMoved(BPoint where, uint32 transit,
 	DockItem* dropTarget = NULL;
 	bool wantsPlaceholder = false;
 	if (dragMessage != NULL && fHovering) {
+		// Applications make room to be kept in the dock wherever they
+		// hover; magnified icons leave no gaps to aim for. Only the Trash
+		// takes them. Documents go to the icon they're over, to be opened
+		// with that application or thrown away.
 		DockItem* item = _ItemAt(where, true);
-		if (item != NULL && item != fPlaceholder)
-			dropTarget = item;
-		else if (all_refs_are_applications(dragMessage))
+		if (item == fPlaceholder)
+			item = NULL;
+		bool applications = all_refs_are_applications(dragMessage);
+		if (applications
+			&& (item == NULL || item->Kind() != DOCK_ITEM_TRASH))
 			wantsPlaceholder = true;
+		else
+			dropTarget = item;
 		fLabelItem = dropTarget;
 	}
 	fDropTarget = dropTarget;
