@@ -3,10 +3,28 @@
 Each item has an issue on GitHub with the details; tick it off here when its
 issue is closed.
 
+## This week (Nov 30 – Dec 4)
+
+The [Week of Nov 30](https://github.com/Drake3d/renku-dock/milestone/1)
+milestone on GitHub:
+
+- [ ] Test dropping documents and auto-hide ([#7](https://github.com/Drake3d/renku-dock/issues/7))
+- [ ] Test the builds made on RenkuOS ([#8](https://github.com/Drake3d/renku-dock/issues/8))
+- [ ] Fix the overlap with Deskbar ([#6](https://github.com/Drake3d/renku-dock/issues/6))
+- [ ] Make Dock translatable ([#9](https://github.com/Drake3d/renku-dock/issues/9))
+- [ ] Propose Dock for the RenkuOS tree ([#10](https://github.com/Drake3d/renku-dock/issues/10))
+- [ ] Release 1.0.0 beta 1 ([#11](https://github.com/Drake3d/renku-dock/issues/11))
+
 ## Features
 
 - [x] A **Start Dock at login** checkbox in the preferences
   ([#1](https://github.com/Drake3d/renku-dock/issues/1))
+- [ ] Make Dock translatable: build and ship catalogs
+  ([#9](https://github.com/Drake3d/renku-dock/issues/9))
+- [ ] Propose Dock for the RenkuOS tree as `src/apps/dock`
+  ([#10](https://github.com/Drake3d/renku-dock/issues/10))
+- [ ] Release 1.0.0 beta 1
+  ([#11](https://github.com/Drake3d/renku-dock/issues/11))
 
 ## Waiting on RenkuOS
 
