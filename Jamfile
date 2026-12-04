@@ -3,9 +3,6 @@
 
 SubDir HAIKU_TOP src apps dock ;
 
-# Dock and DockPreferences each have their own catalogs.
-HAIKU_MULTIPLE_LOCALIZED_TARGETS on $(SUBDIR) = 1 ;
-
 UsePrivateHeaders interface ;
 
 SubDirHdrs $(SUBDIR) src ;
