@@ -5,6 +5,7 @@
 #   - Dock in ~/config/non-packaged/apps, started at every login unless
 #     "Start Dock at login" is turned off in its preferences
 #   - its preference panel as "Dock" in Deskbar's Preferences menu
+#   - the catalogs of both, from the catkeys in locales/
 #
 # Builds with the makefile-engine first unless given prebuilt binaries:
 #   ./install.sh [Dock DockPreferences]
@@ -25,11 +26,27 @@ fi
 NONPACKAGED=$(finddir B_USER_NONPACKAGED_DIRECTORY)
 SETTINGS=$(finddir B_USER_SETTINGS_DIRECTORY)
 
+CATALOGS=$NONPACKAGED/data/locale/catalogs
+
 mkdir -p "$NONPACKAGED/apps" "$NONPACKAGED/preferences" \
 	"$NONPACKAGED/data/deskbar/menu/Preferences" "$NONPACKAGED/data/launch"
 
 copyattr -d "$DOCK" "$NONPACKAGED/apps/Dock"
 copyattr -d "$PREFERENCES" "$NONPACKAGED/preferences/Dock"
+
+# Each program finds its catalogs in a folder named after its signature,
+# without the "application/".
+for program in Dock:x-vnd.Renku-Dock \
+		DockPreferences:x-vnd.Renku-DockPreferences; do
+	name=${program%%:*}
+	signature=${program#*:}
+	mkdir -p "$CATALOGS/$signature"
+	for keys in locales/$name/*.catkeys; do
+		language=$(basename "$keys" .catkeys)
+		linkcatkeys -l "$language" -s "$signature" \
+			-o "$CATALOGS/$signature/$language.catalog" "$keys"
+	done
+done
 
 # Deskbar's Preferences menu lists the links in this folder.
 ln -sf "$NONPACKAGED/preferences/Dock" \

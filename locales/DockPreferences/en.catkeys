@@ -1,0 +1,31 @@
+1	english	x-vnd.Renku-DockPreferences	1380694903
+Show recent applications in Dock	DockSettingsWindow		Show recent applications in Dock
+Dock icon	DockSettingsWindow		Dock icon
+Animate opening applications	DockSettingsWindow		Animate opening applications
+Small	DockSettingsWindow		Small
+Window title bar double-click action	DockSettingsWindow		Window title bar double-click action
+Show indicators for open applications	DockSettingsWindow		Show indicators for open applications
+Dock settings	DockSettingsWindow		Dock settings
+App tiles	DockIcons		App tiles
+Bottom	DockSettingsWindow		Bottom
+Large	DockSettingsWindow		Large
+Dock	System name		Dock
+Start Dock at login	DockSettingsWindow		Start Dock at login
+Zoom	DockSettingsWindow		Zoom
+Minimized window animation	DockSettingsWindow		Minimized window animation
+Dock position on screen	DockSettingsWindow		Dock position on screen
+Off	DockSettingsWindow		Off
+Genie effect	DockSettingsWindow		Genie effect
+Size	DockSettingsWindow		Size
+Top	DockSettingsWindow		Top
+Do nothing	DockSettingsWindow		Do nothing
+Minimize	DockSettingsWindow		Minimize
+Defaults	DockSettingsWindow		Defaults
+Rising dots	DockIcons		Rising dots
+Left	DockSettingsWindow		Left
+Minimize windows into application icon	DockSettingsWindow		Minimize windows into application icon
+Coming in a future version: this needs support in the window server.	DockSettingsWindow		Coming in a future version: this needs support in the window server.
+Magnification	DockSettingsWindow		Magnification
+Automatically hide and show the Dock	DockSettingsWindow		Automatically hide and show the Dock
+Right	DockSettingsWindow		Right
+Scale effect	DockSettingsWindow		Scale effect
