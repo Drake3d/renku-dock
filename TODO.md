@@ -12,7 +12,6 @@ milestone on GitHub:
 - [ ] Test the builds made on RenkuOS ([#8](https://github.com/Drake3d/renku-dock/issues/8))
 - [ ] Fix the overlap with Deskbar ([#6](https://github.com/Drake3d/renku-dock/issues/6))
 - [ ] Make Dock translatable ([#9](https://github.com/Drake3d/renku-dock/issues/9))
-- [ ] Propose Dock for the RenkuOS tree ([#10](https://github.com/Drake3d/renku-dock/issues/10))
 - [ ] Release 1.0.0 beta 1 ([#11](https://github.com/Drake3d/renku-dock/issues/11))
 
 ## Features
@@ -21,8 +20,6 @@ milestone on GitHub:
   ([#1](https://github.com/Drake3d/renku-dock/issues/1))
 - [ ] Make Dock translatable: build and ship catalogs
   ([#9](https://github.com/Drake3d/renku-dock/issues/9))
-- [ ] Propose Dock for the RenkuOS tree as `src/apps/dock`
-  ([#10](https://github.com/Drake3d/renku-dock/issues/10))
 - [ ] Release 1.0.0 beta 1
   ([#11](https://github.com/Drake3d/renku-dock/issues/11))
 
