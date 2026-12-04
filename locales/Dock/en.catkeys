@@ -1,0 +1,56 @@
+1	english	x-vnd.Renku-Dock	4220999029
+Show recent applications in Dock	DockSettingsWindow		Show recent applications in Dock
+Dock icon	DockSettingsWindow		Dock icon
+Hide	Dock		Hide
+Animate opening applications	DockSettingsWindow		Animate opening applications
+Empty Trash	Dock		Empty Trash
+OK	Dock		OK
+Quit	Dock		Quit
+Open	Dock		Open
+Dock settings	DockSettingsWindow		Dock settings
+App tiles	DockIcons		App tiles
+Show in Tracker	Dock		Show in Tracker
+Dock	System name		Dock
+About Dock	Dock		About Dock
+Zoom	DockSettingsWindow		Zoom
+Start Dock at login	DockSettingsWindow		Start Dock at login
+Minimized window animation	DockSettingsWindow		Minimized window animation
+Off	DockSettingsWindow		Off
+Dock position on screen	DockSettingsWindow		Dock position on screen
+Size	DockSettingsWindow		Size
+Do nothing	DockSettingsWindow		Do nothing
+Cancel	Dock		Cancel
+Minimize	DockSettingsWindow		Minimize
+Defaults	DockSettingsWindow		Defaults
+Dock	Dock		Dock
+Magnification	Dock		Magnification
+Rising dots	DockIcons		Rising dots
+Left	DockSettingsWindow		Left
+Are you sure you want to permanently delete the items in the Trash? This cannot be undone.	Dock		Are you sure you want to permanently delete the items in the Trash? This cannot be undone.
+Minimize windows into application icon	DockSettingsWindow		Minimize windows into application icon
+Coming in a future version: this needs support in the window server.	DockSettingsWindow		Coming in a future version: this needs support in the window server.
+Right	DockSettingsWindow		Right
+About Dock…	Dock		About Dock…
+Quit Dock	Dock		Quit Dock
+Left	Dock		Left
+Scale effect	DockSettingsWindow		Scale effect
+Dock settings…	Dock		Dock settings…
+Right	Dock		Right
+Small	DockSettingsWindow		Small
+Window title bar double-click action	DockSettingsWindow		Window title bar double-click action
+Show indicators for open applications	DockSettingsWindow		Show indicators for open applications
+Top	Dock		Top
+%s could not be opened:\n%s	Dock		%s could not be opened:\n%s
+Bottom	DockSettingsWindow		Bottom
+Large	DockSettingsWindow		Large
+Genie effect	DockSettingsWindow		Genie effect
+Dock\n\nKeeps your favorite applications and the ones you are running one click away.\n\nDrag an application here to keep it. Drag it up and away to remove it. Drop files on an icon to open them with that application.	Dock		Dock\n\nKeeps your favorite applications and the ones you are running one click away.\n\nDrag an application here to keep it. Drag it up and away to remove it. Drop files on an icon to open them with that application.
+Automatically hide	Dock		Automatically hide
+Top	DockSettingsWindow		Top
+Position on screen	Dock		Position on screen
+Bottom	Dock		Bottom
+Automatically hide and show the Dock	DockSettingsWindow		Automatically hide and show the Dock
+Magnification	DockSettingsWindow		Magnification
+Trash	DockItem		Trash
+Keep in Dock	Dock		Keep in Dock
+Show window	Dock		Show window

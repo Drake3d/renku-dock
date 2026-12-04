@@ -134,6 +134,20 @@ run `make` for Dock and `make -f Makefile.preferences` for the preference
 panel. To build them in the tree, copy this folder to `src/apps/dock` and add
 it to `src/apps/Jamfile`.
 
+## Translating
+
+Dock and its preference panel each have their own catalog. The English
+catkeys, made from the sources, are `locales/Dock/en.catkeys` and
+`locales/DockPreferences/en.catkeys`. To add a language, copy each to
+`<language>.catkeys` in the same folder (`de.catkeys`, for example), change
+`english` in the first line to the language's name, and replace the last
+column of each line with the translation.
+
+`./build.sh` builds the catalogs into `objects/catalogs`, the package carries
+them in `data/locale/catalogs`, and `./install.sh` installs them. After
+changing text in the sources, run `./build.sh catkeys` to update the English
+catkeys.
+
 ## Source layout
 
     src/              the application and its window
@@ -142,6 +156,7 @@ it to `src/apps/Jamfile`.
     src/views/        the dock view: layout, drawing, animation and input
     resources/        Dock.rdef and DockPreferences.rdef, icons/ for the icons
     packaging/        the package recipe, its version and login job
+    locales/          the catkeys of Dock and DockPreferences, for translating
     img/              screenshots
 
 ## Known limits
