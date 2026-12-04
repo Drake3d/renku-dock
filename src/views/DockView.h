@@ -83,6 +83,7 @@ private:
 			BPoint				_MapPoint(float along, float depth) const;
 			BRect				_MapRect(float along0, float along1,
 									float depth0, float depth1) const;
+			float				_DockCenter() const;
 			BRect				_EdgeFrame(float along0, float along1,
 									float gap, float extent) const;
 			float				_IconFarDepth(const DockItem* item) const;
@@ -105,6 +106,8 @@ private:
 			void				_CaptureBackground(bool everything);
 			void				_BlurBackground();
 			void				_AllocateBuffers();
+			bool				_FetchDeskbarFrame();
+			bool				_UpdateDeskbarClearance();
 
 	// animation
 			void				_StartAnimation();
@@ -141,10 +144,18 @@ private:
 			BBitmap*			fBuffer;
 			BView*				fBufferView;
 			BRect				fScreenFrame;
+			BRect				fDeskbarFrame;
+				// invalid when Deskbar isn't running
+			float				fSpanStart;
+			float				fSpanEnd;
+				// the stretch of the dock's edge that's clear of Deskbar
+			float				fEdgeOffset;
+				// how far Deskbar pushes the dock away from its edge
 
 			BMessageRunner*		fAnimationRunner;
 			BMessageRunner*		fAutoHideRunner;
 			BMessageRunner*		fWindowRunner;
+			BMessageRunner*		fDeskbarRunner;
 			bigtime_t			fLastTick;
 
 			BPoint				fMouse;
