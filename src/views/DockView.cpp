@@ -69,6 +69,7 @@ enum {
 	kMsgToggleAutoHide	= 'dkAH',
 	kMsgSetPosition		= 'dkPo',
 	kMsgPollWindows		= 'dkPw',
+	kMsgCheckDeskbar	= 'dkDb',
 	kMsgAbout			= 'dkAb'
 };
 
@@ -98,6 +99,9 @@ static const bigtime_t kBounceTimeout = 10000000;
 static const bigtime_t kAutoHideDelay = 700000;
 static const bigtime_t kReorderEaseTime = 260000;
 static const bigtime_t kWindowPollInterval = 600000;
+static const bigtime_t kDeskbarPollInterval = 1000000;
+	// Deskbar doesn't announce when it moves or resizes either
+static const bigtime_t kDeskbarReplyTimeout = 100000;
 	// RenkuOS doesn't announce minimized windows, so the dock looks
 
 
@@ -273,9 +277,13 @@ DockView::DockView()
 	fBlurred(NULL),
 	fBuffer(NULL),
 	fBufferView(NULL),
+	fSpanStart(0),
+	fSpanEnd(-1),
+	fEdgeOffset(0),
 	fAnimationRunner(NULL),
 	fAutoHideRunner(NULL),
 	fWindowRunner(NULL),
+	fDeskbarRunner(NULL),
 	fLastTick(0),
 	fMouse(-1000, -1000),
 	fHovering(false),
@@ -304,6 +312,7 @@ DockView::~DockView()
 	delete fAnimationRunner;
 	delete fAutoHideRunner;
 	delete fWindowRunner;
+	delete fDeskbarRunner;
 	for (size_t i = 0; i < fItems.size(); i++)
 		delete fItems[i];
 	delete fBackground;
@@ -345,6 +354,11 @@ DockView::AttachedToWindow()
 	BEntry trashEntry(&fTrash->Ref());
 	if (trashEntry.GetNodeRef(&fTrashNode) == B_OK)
 		watch_node(&fTrashNode, B_WATCH_ATTR, BMessenger(this));
+
+	_FetchDeskbarFrame();
+	BMessage checkDeskbar(kMsgCheckDeskbar);
+	fDeskbarRunner = new BMessageRunner(BMessenger(this), &checkDeskbar,
+		kDeskbarPollInterval);
 
 	_AllocateBuffers();
 	// The window is still hidden, so the whole strip can be captured.
@@ -395,6 +409,24 @@ DockView::MessageReceived(BMessage* message)
 			_UpdateMinimizedWindows();
 			break;
 
+		case kMsgCheckDeskbar:
+		{
+			// The dock itself grows as apps start, so check the room
+			// beside Deskbar even when Deskbar hasn't changed.
+			bool moved = _FetchDeskbarFrame();
+			if (_UpdateDeskbarClearance()) {
+				// The dock moves away from its edge or back: the background
+				// has to cover the new area.
+				_AllocateBuffers();
+				Looper()->PostMessage(kMsgRecapture, this);
+			} else if (moved) {
+				_UpdateFrame();
+				_Layout();
+				Invalidate();
+			}
+			break;
+		}
+
 		case B_SOME_APP_LAUNCHED:
 			_AppLaunched(message);
 			break;
@@ -425,16 +457,16 @@ DockView::MessageReceived(BMessage* message)
 			BRect zone = Window()->Frame();
 			switch (fSettings.position) {
 				case DOCK_POSITION_TOP:
-					zone.top = fScreenFrame.top;
+					zone.top = fScreenFrame.top + fEdgeOffset;
 					break;
 				case DOCK_POSITION_LEFT:
-					zone.left = fScreenFrame.left;
+					zone.left = fScreenFrame.left + fEdgeOffset;
 					break;
 				case DOCK_POSITION_RIGHT:
-					zone.right = fScreenFrame.right;
+					zone.right = fScreenFrame.right - fEdgeOffset;
 					break;
 				default:
-					zone.bottom = fScreenFrame.bottom;
+					zone.bottom = fScreenFrame.bottom - fEdgeOffset;
 					break;
 			}
 			if (zone.Contains(where)) {
@@ -1638,6 +1670,28 @@ DockView::_MapRect(float along0, float along1, float depth0,
 }
 
 
+float
+DockView::_DockCenter() const
+{
+	// The middle of the edge, or as near to it as the stretch that's clear
+	// of Deskbar allows. Leave room for magnified icons where it fits.
+	float center = _IsVertical()
+		? floorf((fScreenFrame.top + fScreenFrame.bottom) / 2)
+		: floorf((fScreenFrame.left + fScreenFrame.right) / 2);
+	if (fSpanEnd < fSpanStart)
+		return center;
+
+	float half = ceilf(_BaseWidth() / 2);
+	float reach = half + _SideRoom();
+	if (fSpanEnd - fSpanStart < 2 * reach)
+		reach = half;
+	if (fSpanEnd - fSpanStart < 2 * reach)
+		return floorf((fSpanStart + fSpanEnd) / 2);
+
+	return std::min(std::max(center, fSpanStart + reach), fSpanEnd - reach);
+}
+
+
 BRect
 DockView::_EdgeFrame(float along0, float along1, float gap,
 	float extent) const
@@ -1741,9 +1795,7 @@ DockView::_Layout()
 	float range = slot * kMagnifyRange;
 
 	float baseWidth = _BaseWidth() - 2 * kPaddingX;
-	float center = _IsVertical()
-		? floorf((fScreenFrame.top + fScreenFrame.bottom) / 2) - frame.top
-		: floorf((fScreenFrame.left + fScreenFrame.right) / 2) - frame.left;
+	float center = _DockCenter() - (_IsVertical() ? frame.top : frame.left);
 	float left = center - baseWidth / 2;
 	float mouse = _Along(fMouse);
 
@@ -1874,20 +1926,25 @@ DockView::_UpdateFrame()
 	if (window == NULL)
 		return;
 
-	BRect screen = fScreenFrame;
-	float center = _IsVertical() ? floorf((screen.top + screen.bottom) / 2)
-		: floorf((screen.left + screen.right) / 2);
+	float center = _DockCenter();
 	float half = ceilf(_BaseWidth() / 2);
 
 	BRect frame;
-	if (fHidden && fHideProgress >= 1.0f)
-		frame = _EdgeFrame(center - half, center + half, 0, kStripHeight);
-	else {
+	if (fHidden && fHideProgress >= 1.0f) {
+		frame = _EdgeFrame(center - half, center + half, fEdgeOffset,
+			kStripHeight);
+	} else {
 		bool expanded = _NeedsHeadroom();
 		float side = expanded ? _SideRoom() : 0;
 		float head = expanded ? _Headroom() : 0;
-		frame = _EdgeFrame(center - half - side, center + half + side,
-			kBottomGap, _ShelfHeight() + head);
+		// Magnified icons and the label stay clear of Deskbar, though
+		// never at the cost of the shelf itself.
+		float along0 = std::min(center - half,
+			std::max(center - half - side, fSpanStart));
+		float along1 = std::max(center + half,
+			std::min(center + half + side, fSpanEnd));
+		frame = _EdgeFrame(along0, along1, fEdgeOffset + kBottomGap,
+			_ShelfHeight() + head);
 	}
 
 	BRect current = window->Frame();
@@ -1915,8 +1972,10 @@ DockView::_AllocateBuffers()
 {
 	BScreen screen(Window());
 	fScreenFrame = screen.Frame();
+	_UpdateDeskbarClearance();
 
-	float depth = ceilf(_ShelfHeight() + _Headroom() + kBottomGap);
+	float depth = ceilf(_ShelfHeight() + _Headroom() + kBottomGap)
+		+ fEdgeOffset;
 	fBackgroundFrame = _IsVertical()
 		? _EdgeFrame(fScreenFrame.top, fScreenFrame.bottom, 0, depth)
 		: _EdgeFrame(fScreenFrame.left, fScreenFrame.right, 0, depth);
@@ -1939,6 +1998,85 @@ DockView::_AllocateBuffers()
 	for (int32 i = 0; i < (int32)fBackground->BitsLength() / 4; i++)
 		bits[i] = pixel;
 	memcpy(fBlurred->Bits(), fBackground->Bits(), fBackground->BitsLength());
+}
+
+
+bool
+DockView::_FetchDeskbarFrame()
+{
+	// What get_deskbar_frame() asks, but with a timeout, so a busy Deskbar
+	// can't stall the dock. Returns whether the frame changed.
+	BRect frame;
+	BMessenger deskbar(kDeskbarSignature);
+	if (deskbar.IsValid()) {
+		BMessage request(B_GET_PROPERTY);
+		request.AddSpecifier("Frame");
+		request.AddSpecifier("Window", (int32)0);
+		BMessage reply;
+		if (deskbar.SendMessage(&request, &reply, kDeskbarReplyTimeout,
+				kDeskbarReplyTimeout) != B_OK
+			|| reply.FindRect("result", &frame) != B_OK) {
+			// Keep what we had: Deskbar may only be busy.
+			return false;
+		}
+	}
+
+	if (frame == fDeskbarFrame)
+		return false;
+	fDeskbarFrame = frame;
+	return true;
+}
+
+
+bool
+DockView::_UpdateDeskbarClearance()
+{
+	// Where Deskbar meets the dock's edge, the dock keeps to the stretch
+	// beside it. When Deskbar runs along the whole edge, or leaves too
+	// little room beside it, the dock sits just beyond it instead.
+	// Returns whether fEdgeOffset changed.
+	float oldOffset = fEdgeOffset;
+	BRect screen = fScreenFrame;
+	float start = _IsVertical() ? screen.top : screen.left;
+	float end = _IsVertical() ? screen.bottom : screen.right;
+	fSpanStart = start;
+	fSpanEnd = end;
+	fEdgeOffset = 0;
+
+	float depth = ceilf(_ShelfHeight() + _Headroom() + kBottomGap);
+	BRect band = _EdgeFrame(start, end, 0, depth);
+	BRect deskbar = fDeskbarFrame & screen;
+	if (!deskbar.IsValid() || !deskbar.Intersects(band))
+		return fEdgeOffset != oldOffset;
+
+	float deskbarStart = _IsVertical() ? deskbar.top : deskbar.left;
+	float deskbarEnd = _IsVertical() ? deskbar.bottom : deskbar.right;
+	bool atStart = deskbarStart <= start + 1;
+	bool atEnd = deskbarEnd >= end - 1;
+	if (atEnd && !atStart)
+		fSpanEnd = deskbarStart - kBottomGap;
+	else if (atStart && !atEnd)
+		fSpanStart = deskbarEnd + kBottomGap;
+
+	if (atStart == atEnd || fSpanEnd - fSpanStart < _BaseWidth()) {
+		fSpanStart = start;
+		fSpanEnd = end;
+		switch (fSettings.position) {
+			case DOCK_POSITION_TOP:
+				fEdgeOffset = deskbar.bottom - screen.top + 1;
+				break;
+			case DOCK_POSITION_LEFT:
+				fEdgeOffset = deskbar.right - screen.left + 1;
+				break;
+			case DOCK_POSITION_RIGHT:
+				fEdgeOffset = screen.right - deskbar.left + 1;
+				break;
+			default:
+				fEdgeOffset = screen.bottom - deskbar.top + 1;
+				break;
+		}
+	}
+	return fEdgeOffset != oldOffset;
 }
 
 
