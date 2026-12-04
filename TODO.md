@@ -8,7 +8,8 @@ issue is closed.
 The [Week of Nov 30](https://github.com/Drake3d/renku-dock/milestone/1)
 milestone on GitHub:
 
-- [ ] Test dropping documents and auto-hide ([#7](https://github.com/Drake3d/renku-dock/issues/7))
+- [ ] Test dropping an application on the Trash, and Empty Trash ([#7](https://github.com/Drake3d/renku-dock/issues/7));
+  dropping documents works, auto-hide is on hold
 - [ ] Test the builds made on RenkuOS ([#8](https://github.com/Drake3d/renku-dock/issues/8))
 - [ ] Fix the overlap with Deskbar ([#6](https://github.com/Drake3d/renku-dock/issues/6))
 - [ ] Make Dock translatable ([#9](https://github.com/Drake3d/renku-dock/issues/9))
@@ -43,7 +44,11 @@ These need a change in RenkuOS itself (the app_server) first.
 
 ## Testing
 
-- [ ] Dropping documents on icons and the Trash, and auto-hide
+- [x] Dropping documents on icons and the Trash
+  ([#7](https://github.com/Drake3d/renku-dock/issues/7))
+- [ ] Dropping an application on the Trash, and Empty Trash
+  ([#7](https://github.com/Drake3d/renku-dock/issues/7))
+- [ ] Auto-hide, on hold for now
   ([#7](https://github.com/Drake3d/renku-dock/issues/7))
 - [ ] The builds made on RenkuOS: the Makefiles, `install.sh`, the Jamfile
   ([#8](https://github.com/Drake3d/renku-dock/issues/8))
